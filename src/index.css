@@ -1,0 +1,62 @@
+:root {
+  --cream: #f8f5f2;
+  --cream-deep: #efe8e1;
+  --blush: #edd5ce;
+  --blush-soft: #f3e8e2;
+  --rose: #c9a29a;
+  --sage: #8fa08a;
+  --sage-muted: #b7c4b2;
+  --sage-deep: #4a5c48;
+  --ink: #2c3329;
+  --ink-soft: #5a6556;
+  --paper: rgba(248, 245, 242, 0.72);
+  --shadow-soft: 0 18px 48px rgba(74, 92, 72, 0.08);
+
+  --font-display: "Cormorant Garamond", "Times New Roman", serif;
+  --font-script: "Italianno", "Brush Script MT", cursive;
+  --font-body: "Outfit", "Helvetica Neue", sans-serif;
+
+  font-family: var(--font-body);
+  line-height: 1.6;
+  font-weight: 300;
+  color: var(--ink);
+  background: var(--cream);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--cream);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+}
+
+::selection {
+  background: var(--blush);
+  color: var(--ink);
+}
