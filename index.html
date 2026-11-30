@@ -136,8 +136,8 @@
     }
 
     /* ========== Envelope gate ==========
-       NEVER fade the gate panel itself (that revealed white).
-       Fade only .envelope-wrap; gate stays solid cream until removed. */
+       Gate sheet is TRANSPARENT so the hero can show through while the
+       envelope graphic crossfades — never a blank cream beat. */
     .envelope-gate {
       position: fixed;
       inset: 0;
@@ -145,8 +145,8 @@
       display: grid;
       place-items: center;
       padding: clamp(1rem, 4vw, 2rem);
-      background: var(--cream) !important;
-      background-color: var(--cream) !important;
+      background: transparent !important;
+      background-color: transparent !important;
       background-image: none;
       opacity: 1;
       /* Keep intercepting clicks until .is-gone — prevents ghost-click to RSVP */
@@ -170,12 +170,17 @@
       align-items: center;
       gap: 1.25rem;
       opacity: 1;
-      transition: opacity 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateY(0) scale(1);
+      transition:
+        opacity 0.95s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.95s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: opacity, transform;
     }
 
-    /* Fade envelope graphic only — cream gate behind stays opaque */
+    /* Crossfade: envelope eases out while hero card is already painted under it */
     .envelope-gate.is-fading .envelope-wrap {
       opacity: 0;
+      transform: translateY(-18px) scale(0.96);
       pointer-events: none;
     }
 
@@ -458,15 +463,37 @@
 
     .site-main {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(18px) scale(0.985);
       transition:
-        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
     }
 
     .site.is-revealed .site-main {
       opacity: 1;
       transform: none;
+    }
+
+    /* Force hero card visible during open (bypass .reveal opacity:0) so
+       mid-crossfade always shows the invite card under the envelope */
+    .site.is-revealed .hero__card.reveal,
+    .site.is-revealed .hero__card {
+      opacity: 1;
+      transform: none;
+      transition: none;
+      animation: hero-arrive 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes hero-arrive {
+      from {
+        opacity: 0.55;
+        transform: translateY(16px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
     }
 
     .site-header {
@@ -1590,18 +1617,23 @@
         gate.classList.add("is-opening");
         document.body.classList.add("is-opening-invite");
         document.body.classList.remove("is-locked");
-
-        /* Site is already opaque cream under the gate — reveal main content */
-        site.classList.add("is-revealed");
         landOnHero();
+
+        /* Hero paints under the envelope IMMEDIATELY — no blank cream beat */
+        site.classList.add("is-revealed");
 
         window.requestAnimationFrame(() => {
           envelope.classList.add("is-opening");
         });
 
-        /* Fade only envelope-wrap; gate panel stays solid cream, then hide */
-        const fadeWrapAfter = reduceMotion ? 0 : 1500;
-        const hideGateAfter = reduceMotion ? 0 : 1500 + 900;
+        /*
+          Stagger:
+          1) flap opens + hero card arrives (~0.55–0.65s)
+          2) only then fade envelope graphic over the already-visible hero
+          3) remove gate after crossfade
+        */
+        const fadeWrapAfter = reduceMotion ? 0 : 700;
+        const hideGateAfter = reduceMotion ? 0 : 700 + 1000;
 
         window.setTimeout(() => {
           landOnHero();
