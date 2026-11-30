@@ -36,7 +36,8 @@
        blush with hydrangea-adjacent periwinkle accents. */
     :root {
       --cream: #f8f5f0;
-      --ivory: #f3ebe3;
+      --ivory: #f3ebe3; /* soft paper — never pure white */
+      --paper: #f3ebe3;
       --kraft: #c4a574;
       --kraft-deep: #a8895a;
       --blush: #e7c4bc;
@@ -176,30 +177,33 @@
     }
 
     /*
-      Continuous dismiss (~900ms): envelope slides/scales out while hero rises
-      on the same ease. Opacity stays >0.4 on envelope until hero is >0.4.
+      Single-card morph dismiss (~900ms):
+      kraft shell fades away; the cream invite card stays and grows into hero.
+      Site hero stays hidden until gate is gone — never two text layers.
     */
     .envelope-gate.is-dismissing .envelope-wrap {
-      animation: envelope-depart 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      pointer-events: none;
+      transform: translate3d(0, -10px, 0);
+      transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .envelope-gate.is-dismissing .envelope__back,
+    .envelope-gate.is-dismissing .envelope__flap,
+    .envelope-gate.is-dismissing .envelope__liner,
+    .envelope-gate.is-dismissing .envelope__script,
+    .envelope-gate.is-dismissing .wax-seal {
+      opacity: 0 !important;
+      transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1);
       pointer-events: none;
     }
 
-    @keyframes envelope-depart {
+    @keyframes card-morph {
       0% {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-      30% {
-        opacity: 0.78;
-        transform: translate3d(0, -12px, 0) scale(0.97);
-      }
-      55% {
-        opacity: 0.48;
-        transform: translate3d(0, -24px, 0) scale(0.94);
+        transform: translateY(-8%) scale(1);
       }
       100% {
-        opacity: 0;
-        transform: translate3d(0, -42px, 0) scale(0.9);
+        /* Grow toward final hero footprint before the instant site-hero swap */
+        transform: translateY(-48%) scale(1.62);
       }
     }
 
@@ -247,6 +251,16 @@
       transform-style: preserve-3d;
     }
 
+    .envelope-gate.is-dismissing .envelope {
+      background: transparent !important;
+      background-color: transparent !important;
+    }
+
+    .envelope-gate.is-dismissing .invite-card {
+      z-index: 20;
+      animation: card-morph 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
     .envelope__back {
       position: absolute;
       inset: 0;
@@ -262,8 +276,8 @@
       opacity: 0;
       border-radius: inherit;
       transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.35s;
-      background-color: #f8f3ea;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23b89a6a' stroke-width='1' opacity='0.45'%3E%3Cpath d='M20 80c10-18 28-28 42-20-8 14-6 30 4 42-18 2-34-6-46-22Z'/%3E%3Cpath d='M70 30c12-10 28-8 36 6-12 4-20 16-18 28-12-6-22-18-18-34Z'/%3E%3Ccircle cx='34' cy='42' r='8'/%3E%3Ccircle cx='88' cy='78' r='7'/%3E%3C/g%3E%3C/svg%3E");
+      background-color: var(--cream);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23b89a6a' stroke-width='1' opacity='0.35'%3E%3Cpath d='M20 80c10-18 28-28 42-20-8 14-6 30 4 42-18 2-34-6-46-22Z'/%3E%3Cpath d='M70 30c12-10 28-8 36 6-12 4-20 16-18 28-12-6-22-18-18-34Z'/%3E%3Ccircle cx='34' cy='42' r='8'/%3E%3Ccircle cx='88' cy='78' r='7'/%3E%3C/g%3E%3C/svg%3E");
     }
 
     .envelope.is-opening .envelope__liner {
@@ -328,9 +342,9 @@
       cursor: pointer;
       background:
         radial-gradient(circle at 35% 30%, #f0d4cd 0%, var(--blush) 42%, var(--blush-deep) 100%);
-      box-shadow:
+        box-shadow:
         0 10px 22px rgba(90, 82, 72, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        inset 0 1px 0 rgba(243, 235, 227, 0.45);
       color: rgba(90, 82, 72, 0.75);
       font-family: var(--font-display);
       font-size: clamp(0.85rem, 3vw, 0.98rem);
@@ -360,56 +374,57 @@
       transition-duration: 0.45s;
     }
 
-    .invite-slip {
+    /* One cream invitation card that rises from the envelope → morphs into hero */
+    .invite-card {
       position: absolute;
-      left: 7%;
-      right: 7%;
-      top: 10%;
-      bottom: 8%;
-      background: var(--ivory);
-      border: 1px solid rgba(168, 137, 90, 0.2);
-      border-radius: 1.5rem 1.5rem 0.3rem 0.3rem / 2.1rem 2.1rem 0.3rem 0.3rem;
+      left: 8%;
+      right: 8%;
+      top: 6%;
+      bottom: 10%;
       z-index: 3;
       display: grid;
       place-items: center;
       align-content: center;
-      gap: 0.35rem;
-      padding: 1.1rem 0.9rem 1.25rem;
+      gap: 0.2rem;
+      padding: 1rem 0.75rem 1.1rem;
       text-align: center;
-      transform: translateY(28%);
+      background: var(--paper) !important;
+      background-color: var(--paper) !important;
+      border: 1px solid var(--line);
+      border-radius: 42% 42% 0.35rem 0.35rem / 18% 18% 0.35rem 0.35rem;
+      box-shadow: 0 10px 28px rgba(90, 82, 72, 0.1);
+      transform: translateY(32%);
       opacity: 0;
       transition:
-        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.55s,
-        opacity 0.75s cubic-bezier(0.4, 0, 0.2, 1) 0.55s;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.5s,
+        opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
     }
 
-    .envelope.is-opening .invite-slip {
-      transform: translateY(-6%);
+    .envelope.is-opening .invite-card {
+      transform: translateY(-8%);
       opacity: 1;
     }
 
-
-    .invite-slip__eyebrow {
+    .invite-card__eyebrow {
       margin: 0;
-      font-size: 0.58rem;
-      letter-spacing: 0.24em;
+      font-size: 0.55rem;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
       color: var(--ink-muted);
     }
 
-    .invite-slip__names {
-      margin: 0;
+    .invite-card__names {
+      margin: 0.15rem 0 0;
       font-family: var(--font-script);
-      font-size: clamp(1.55rem, 6vw, 2.1rem);
+      font-size: clamp(1.45rem, 5.5vw, 1.95rem);
       color: var(--gold);
       line-height: 1.05;
     }
 
-    .invite-slip__meta {
-      margin: 0;
-      font-size: 0.62rem;
-      letter-spacing: 0.16em;
+    .invite-card__meta {
+      margin: 0.2rem 0 0;
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--ink-soft);
     }
@@ -433,9 +448,10 @@
       animation: none;
     }
 
-    .envelope-gate.is-dismissing .floral-corner {
-      opacity: 0;
-      transition: opacity 0.35s ease;
+    .envelope-gate.is-dismissing .floral-corner,
+    .envelope-gate.is-dismissing .open-hint {
+      opacity: 0 !important;
+      transition: opacity 0.45s ease;
       animation: none;
     }
 
@@ -488,42 +504,22 @@
       transform: none;
     }
 
-    /* Keep hero hidden until dismiss — IO must not reveal it under the closed envelope */
+    /* Site hero stays hidden until gate is gone — morph card is the only text during open */
     .hero__card.reveal,
     .hero__card {
       opacity: 0;
-      transform: translate3d(0, 18px, 0) scale(0.98);
+      transform: none;
+      background: var(--paper) !important;
+      background-color: var(--paper) !important;
     }
 
-    /* Shared ~900ms curve with envelope-depart — soft opacity blend, not a hard stack */
     .site.is-revealed .hero__card.reveal,
     .site.is-revealed .hero__card {
-      animation: hero-card-arrive 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
-    }
-
-    /* Slip text clears early in dismiss so names don't double over the rising hero */
-    .envelope-gate.is-dismissing .envelope .invite-slip {
-      opacity: 0 !important;
-      transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    @keyframes hero-card-arrive {
-      0% {
-        opacity: 0.45;
-        transform: translate3d(0, 18px, 0) scale(0.98);
-      }
-      30% {
-        opacity: 0.72;
-        transform: translate3d(0, 10px, 0) scale(0.99);
-      }
-      55% {
-        opacity: 0.9;
-        transform: translate3d(0, 4px, 0) scale(0.995);
-      }
-      100% {
-        opacity: 1;
-        transform: none;
-      }
+      opacity: 1 !important;
+      transform: none !important;
+      /* Kill .reveal's 0.9s opacity transition — instant handoff from morph card */
+      transition: none !important;
+      animation: none !important;
     }
 
     .site-header {
@@ -644,7 +640,8 @@
 
     .paper {
       position: relative;
-      background: var(--ivory);
+      background: var(--paper) !important;
+      background-color: var(--paper) !important;
       border: 1px solid var(--line);
       box-shadow: var(--shadow);
       padding: clamp(1.5rem, 4vw, 2.35rem) clamp(1.15rem, 3vw, 2rem);
@@ -841,7 +838,8 @@
     }
 
     .btn--ghost {
-      background: transparent;
+      background: var(--paper) !important;
+      background-color: var(--paper) !important;
       color: var(--gold);
       border-color: rgba(154, 132, 96, 0.45);
     }
@@ -874,7 +872,7 @@
 
     /* ========== Countdown ========== */
     .countdown {
-      background: linear-gradient(180deg, #f3ebe1, #efe6dc);
+      background: linear-gradient(180deg, var(--paper), #efe6dc);
     }
 
     .countdown__grid {
@@ -994,7 +992,7 @@
 
     /* ========== Schedule / venue / etc ========== */
     .schedule {
-      background: linear-gradient(180deg, #f6efe6, #f2e8e2);
+      background: linear-gradient(180deg, var(--paper), #f0e8df);
     }
 
     .timeline {
@@ -1008,7 +1006,7 @@
 
     .timeline__item {
       border: 1px solid var(--line);
-      background: rgba(248, 245, 240, 0.92);
+      background: var(--cream);
       padding: 1.05rem 1.15rem;
     }
 
@@ -1130,7 +1128,7 @@
     .field textarea {
       width: 100%;
       border: 1px solid var(--line);
-      background: #f8f2ea;
+      background: var(--paper);
       color: var(--ink);
       padding: 0.7rem 0.8rem;
     }
@@ -1250,7 +1248,8 @@
       .envelope-wrap,
       .site-header,
       .float-floral,
-      .hero__card {
+      .hero__card,
+      .invite-card {
         opacity: 1;
         transform: none;
         animation: none !important;
@@ -1258,7 +1257,7 @@
       }
 
       .envelope__flap,
-      .invite-slip,
+      .invite-card,
       .wax-seal {
         transition: none;
       }
@@ -1357,10 +1356,10 @@
         <div class="envelope" id="envelope">
           <div class="envelope__back" aria-hidden="true"></div>
           <div class="envelope__liner" aria-hidden="true"></div>
-          <div class="invite-slip" aria-hidden="true">
-            <p class="invite-slip__eyebrow">You are invited</p>
-            <p class="invite-slip__names" id="slipNames">Sandeep &amp; Anjali</p>
-            <p class="invite-slip__meta" id="slipMeta">March 20, 2027</p>
+          <div class="invite-card" id="inviteCard" aria-hidden="true">
+            <p class="invite-card__eyebrow">Together with their families</p>
+            <p class="invite-card__names" id="slipNames">Sandeep &amp; Anjali</p>
+            <p class="invite-card__meta" id="slipMeta">March 20, 2027 · Malvern, PA</p>
           </div>
           <div class="envelope__flap" aria-hidden="true"></div>
           <p class="envelope__script" id="envelopeScript">We are tying the knot</p>
@@ -1669,24 +1668,27 @@
         });
 
         /*
-          One continuous motion after flap:
-          envelope departs + hero arrives on the same ~900ms ease
-          (cream underlay never fades; gate never opacity-animates).
+          Single-card morph:
+          1) flap opens → cream invite card rises (only text layer)
+          2) kraft shell fades; cream card grows
+          3) gate gone → site hero takes over (same cream paper, no second panel mid-open)
         */
         const dismissAfter = reduceMotion ? 0 : 1050;
-        const goneAfter = reduceMotion ? 0 : 1050 + 950;
+        const goneAfter = reduceMotion ? 0 : 1050 + 900;
 
         window.setTimeout(() => {
           landOnHero();
           seal.setAttribute("aria-hidden", "true");
           seal.tabIndex = -1;
-          const heroCard = document.querySelector(".hero__card");
-          if (heroCard) heroCard.classList.add("is-visible");
-          site.classList.add("is-revealed");
           gate.classList.add("is-dismissing");
         }, dismissAfter);
 
         window.setTimeout(() => {
+          const heroCard = document.querySelector(".hero__card");
+          if (heroCard) heroCard.classList.add("is-visible");
+          /* Paint solid hero first, then hide morph gate in the same turn — no ghost fade */
+          site.classList.add("is-revealed");
+          void site.offsetHeight;
           gate.classList.add("is-gone");
           document.body.classList.remove("is-opening-invite");
           landOnHero();
