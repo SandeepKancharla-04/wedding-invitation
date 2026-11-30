@@ -177,54 +177,42 @@
     }
 
     /*
-      Same hero card comes OUT of the envelope then grows — one element, one timeline.
-      Flap/kraft run in parallel; card layout never swaps mid-motion.
+      Pocket rise then grow:
+      invite-card sits BEHIND opaque .envelope__front (z2 < z4).
+      Only the portion above the pocket rim shows while rising; kraft never goes translucent over the card.
+      After the slip clears the rim, kraft fades and the same invite-card grows.
     */
     @keyframes flap-fluid-open {
       0% {
         transform: rotateX(0deg);
       }
-      38% {
+      42% {
         transform: rotateX(-158deg);
       }
-      70%,
       100% {
         transform: rotateX(-158deg);
-        opacity: 0;
       }
     }
 
-    @keyframes kraft-shell-exit {
-      0%,
-      32% {
+    @keyframes kraft-clear {
+      0% {
         opacity: 1;
       }
-      62%,
       100% {
         opacity: 0;
       }
     }
 
-    /* Rise from envelope pocket → continuous grow (identical card throughout) */
-    @keyframes hero-from-envelope {
-      0%,
-      16% {
-        opacity: 0;
-        transform: translate(-50%, -18%) scale(0.38);
-      }
-      26% {
-        opacity: 1;
-        transform: translate(-50%, -32%) scale(0.42);
-      }
-      48% {
-        opacity: 1;
-        transform: translate(-50%, -48%) scale(0.55);
+    /* Tucked fully in pocket → rise out the TOP opening past the rim */
+    @keyframes slip-rise-pocket {
+      0% {
+        transform: translate3d(0, 40%, 0);
       }
       100% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: translate3d(0, -110%, 0);
       }
     }
+
 
     .envelope-gate.is-opening .envelope-wrap {
       pointer-events: none;
@@ -238,27 +226,27 @@
 
     .envelope.is-opening .envelope__back {
       background: linear-gradient(160deg, #d2b589 0%, var(--kraft) 45%, #b99563 100%);
-      animation: kraft-shell-exit 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
 
-    .envelope-gate.is-opening .invite-card,
-    .envelope-gate.is-growing .invite-card {
+    /* Kraft clears only after pocket rise — never translucent overlay during emerge */
+    .envelope-gate.is-growing .envelope__back,
+    .envelope-gate.is-growing .envelope__front,
+    .envelope-gate.is-growing .envelope__flap,
+    .envelope-gate.is-growing .envelope__hinge,
+    .envelope-gate.is-growing .envelope__liner,
+    .envelope-gate.is-growing .floral-corner,
+    .envelope-gate.is-growing .open-hint {
+      animation: kraft-clear 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      pointer-events: none;
+    }
+
+    /* Seal/script already faded during open — do NOT restart opacity at 1 */
+    .envelope-gate.is-growing .envelope__script,
+    .envelope-gate.is-growing .wax-seal {
       opacity: 0 !important;
       visibility: hidden !important;
       animation: none !important;
-    }
-
-    .envelope-gate.is-growing .envelope__back,
-    .envelope-gate.is-growing .envelope__flap,
-    .envelope-gate.is-growing .envelope__liner,
-    .envelope-gate.is-growing .envelope__script,
-    .envelope-gate.is-growing .wax-seal,
-    .envelope-gate.is-growing .floral-corner,
-    .envelope-gate.is-growing .open-hint {
-      opacity: 0 !important;
-      visibility: hidden;
       pointer-events: none;
-      animation: none !important;
     }
 
 
@@ -267,9 +255,8 @@
       width: 100%;
       /* Room for florals outside the envelope without collisions */
       padding: clamp(2.4rem, 9vw, 3.5rem) clamp(2rem, 8vw, 3.25rem);
-      /* perspective here — never put filter on this node (it flattens 3D flap) */
-      perspective: 1600px;
-      perspective-origin: 50% 0%;
+      /* No perspective here — it would trap position:fixed grow of the slip.
+         3D flap perspective lives only on .envelope__hinge. */
     }
 
     .floral-corner {
@@ -303,9 +290,10 @@
       background: linear-gradient(160deg, #d2b589 0%, var(--kraft) 45%, #b99563 100%);
       border-radius: 0.15rem;
       overflow: visible;
-      transform-style: preserve-3d;
-      /* box-shadow instead of parent filter so rotateX flap stays 3D */
+      /* Flat stacking so pocket z-index works; 3D lives only on .envelope__hinge */
+      transform-style: flat;
       box-shadow: var(--shadow);
+      isolation: isolate;
     }
 
     .envelope__back {
@@ -328,11 +316,56 @@
       background-image: none !important;
     }
 
-    /* Flap phase: kraft body STAYS visible while flap opens smoothly alone */
+    /*
+      Pocket well: overflow clips the slip so it cannot peek below the envelope.
+      Extends above the rim so the card can rise out the TOP opening.
+      Opaque kraft FRONT (z:4) covers the well below the rim.
+    */
+    .envelope__pocket {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      /* Extends above envelope so slip can rise out the TOP opening */
+      top: -70%;
+      bottom: 8%;
+      z-index: 2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .envelope__front {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 22%;
+      bottom: 0;
+      z-index: 4;
+      background: linear-gradient(160deg, #d2b589 0%, var(--kraft) 42%, #b99563 100%);
+      border-radius: 0 0 0.15rem 0.15rem;
+      pointer-events: none;
+      box-shadow: inset 0 12px 16px -12px rgba(74, 58, 36, 0.35);
+    }
+
+    .envelope-gate.is-growing .envelope__pocket {
+      overflow: visible;
+    }
+
+    /* Flap phase: kraft body STAYS opaque while flap opens and slip rises */
     .envelope-gate.is-opening .floral-corner {
       opacity: 0 !important;
       animation: none;
       transition: opacity 0.4s ease;
+    }
+
+    /* Isolated 3D hinge — keeps flap rotateX without breaking pocket z-index */
+    .envelope__hinge {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      perspective: 1600px;
+      perspective-origin: 50% 0%;
+      transform-style: preserve-3d;
     }
 
     .envelope__flap {
@@ -345,16 +378,15 @@
       transform: rotateX(0deg);
       background: linear-gradient(180deg, #d8bc8f 0%, var(--kraft) 100%);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
-      z-index: 5;
       backface-visibility: visible;
       transform-style: preserve-3d;
     }
 
     .envelope.is-opening .envelope__flap {
-      /* Same timeline as wrap exit — hinge early, then hold while wrap fades out */
-      animation: flap-fluid-open 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation: flap-fluid-open 0.95s cubic-bezier(0.4, 0, 0.2, 1) forwards;
       pointer-events: none;
     }
+
 
     /* Script sits high on the triangular flap — clear of the seal */
     .envelope__script {
@@ -428,17 +460,42 @@
       transition-duration: 0.22s;
     }
 
-    /* Unused during open (hero card is the emerging invitation); kept for markup stability */
+    /*
+      Invitation slip inside .envelope__pocket — behind opaque .envelope__front.
+      Fully opaque paper (never translucent through kraft).
+    */
     .invite-card {
       position: absolute;
-      left: 10%;
-      right: 10%;
-      top: 4%;
-      bottom: 8%;
-      z-index: 3;
+      left: 2%;
+      right: 2%;
+      /* Sit in lower pocket (behind front). Pocket top:-70% leaves room to rise. */
+      top: 55%;
+      height: 55%;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0;
+      padding: 0.7rem 0.55rem 0.85rem;
+      text-align: center;
+      background: var(--paper) !important;
+      background-color: var(--paper) !important;
+      border-radius: 0.2rem;
+      box-shadow: 0 10px 24px rgba(90, 82, 72, 0.2);
       opacity: 0;
-      pointer-events: none;
       visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 40%, 0);
+      transform-origin: center bottom;
+      will-change: transform;
+      box-sizing: border-box;
+    }
+
+    .envelope.is-opening .invite-card:not(.is-slip-growing) {
+      visibility: visible;
+      opacity: 1;
+      animation: slip-rise-pocket 1.05s cubic-bezier(0.33, 0.1, 0.2, 1) forwards;
     }
 
     .invite-card__eyebrow {
@@ -477,7 +534,6 @@
       font-size: 0.72rem;
       color: var(--ink-muted);
       opacity: 0;
-      transition: opacity 0.35s ease;
     }
 
     .invite-card__ctas {
@@ -487,12 +543,36 @@
       gap: 0.5rem;
       margin-top: 0.85rem;
       opacity: 0;
-      transition: opacity 0.35s ease;
       pointer-events: none;
+    }
+
+    /* After kraft clears: same card grows as fixed hero stand-in (FLIP via inline styles) */
+    .invite-card.is-slip-growing {
+      position: fixed !important;
+      right: auto;
+      bottom: auto;
+      height: auto;
+      z-index: 9600;
+      margin: 0;
+      border-radius: 0.25rem;
+      visibility: visible !important;
+      opacity: 1 !important;
+      animation: none !important;
+      transform: none;
+      transform-origin: center center;
+      box-sizing: border-box;
+      will-change: left, top, width, padding;
     }
 
     .invite-card.is-slip-growing .invite-card__names {
       font-size: clamp(2.4rem, 10vw, 4rem);
+      transition: font-size 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .invite-card.is-slip-growing .invite-card__place,
+    .invite-card.is-slip-growing .invite-card__ctas {
+      opacity: 1;
+      transition: opacity 0.55s ease 0.15s;
     }
 
     .open-hint {
@@ -563,7 +643,7 @@
       transform: none;
     }
 
-    /* Hero card: hidden until grow; then ONE continuous scale to full size */
+    /* Hero card stays hidden until settle — pocket slip is the emerging invitation */
     .hero__card.reveal,
     .hero__card {
       opacity: 0;
@@ -572,27 +652,9 @@
       background-color: var(--paper) !important;
     }
 
-    .hero__card.is-growing {
-      position: fixed;
-      left: 50%;
-      top: 48%;
-      z-index: 9500;
-      width: min(28rem, calc(100vw - 2rem));
-      margin: 0;
-      /* Do NOT set opacity !important — keyframes must drive fade/rise */
-      transform-origin: center center;
-      transition: none !important;
-      animation: hero-from-envelope 2.05s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-      pointer-events: none;
-    }
-
     .site.is-revealed .hero__card.reveal,
     .site.is-revealed .hero__card {
       transition: none !important;
-    }
-
-    .site.is-revealed .hero__card.is-growing {
-      opacity: 0;
     }
 
     .site.is-revealed .hero__card.is-settled {
@@ -1333,8 +1395,7 @@
       .envelope-wrap,
       .site-header,
       .float-floral,
-      .hero__card,
-      .invite-card {
+      .hero__card {
         opacity: 1;
         transform: none;
         animation: none !important;
@@ -1345,6 +1406,7 @@
       .invite-card,
       .wax-seal {
         transition: none;
+        animation: none !important;
       }
     }
 
@@ -1441,18 +1503,25 @@
         <div class="envelope" id="envelope">
           <div class="envelope__back" aria-hidden="true"></div>
           <div class="envelope__liner" aria-hidden="true"></div>
-          <div class="invite-card" id="inviteCard" aria-hidden="true">
-            <p class="invite-card__eyebrow">Together with their families</p>
-            <p class="invite-card__names" id="slipNames">Sandeep &amp; Anjali</p>
-            <hr class="divider invite-card__rule" />
-            <p class="invite-card__meta" id="slipMeta">March 20, 2027</p>
-            <p class="invite-card__place" id="slipPlace">Malvern, Pennsylvania</p>
-            <div class="invite-card__ctas" aria-hidden="true">
-              <span class="btn btn--primary">RSVP</span>
-              <span class="btn btn--ghost">Venue</span>
+          <!-- Pocket well clips bottom peek; slip rises out the TOP opening -->
+          <div class="envelope__pocket" aria-hidden="true">
+            <div class="invite-card" id="inviteCard">
+              <p class="invite-card__eyebrow">Together with their families</p>
+              <p class="invite-card__names" id="slipNames">Sandeep &amp; Anjali</p>
+              <hr class="divider invite-card__rule" />
+              <p class="invite-card__meta" id="slipMeta">March 20, 2027</p>
+              <p class="invite-card__place" id="slipPlace">Malvern, Pennsylvania</p>
+              <div class="invite-card__ctas" aria-hidden="true">
+                <span class="btn btn--primary">RSVP</span>
+                <span class="btn btn--ghost">Venue</span>
+              </div>
             </div>
           </div>
-          <div class="envelope__flap" aria-hidden="true"></div>
+          <!-- Opaque kraft front = visual clip plane for pocket -->
+          <div class="envelope__front" aria-hidden="true"></div>
+          <div class="envelope__hinge" aria-hidden="true">
+            <div class="envelope__flap"></div>
+          </div>
           <p class="envelope__script" id="envelopeScript">We are tying the knot</p>
           <button class="wax-seal" id="waxSeal" type="button" aria-label="Open the invitation">
             <span id="sealMonogram">S&amp;A</span>
@@ -1751,6 +1820,7 @@
         }
 
         const heroCard = document.querySelector(".hero__card");
+        const inviteCard = document.getElementById("inviteCard");
         gate.classList.add("is-opening");
         document.body.classList.add("is-opening-invite");
         document.body.classList.remove("is-locked");
@@ -1764,40 +1834,52 @@
         seal.tabIndex = -1;
 
         /*
-          Same .hero__card emerges from the envelope then grows — one 2.05s timeline.
+          Phase 1 (~0.95s): flap opens; invite-card rises from pocket BEHIND opaque front.
+          Phase 2: kraft clears; same invite-card grows fixed; then settle to site hero.
         */
-        const emergeGrowMs = reduceMotion ? 0 : 2050;
-        const clearKraftMs = reduceMotion ? 0 : 1000;
+        const riseMs = reduceMotion ? 0 : 1050;
+        const kraftClearMs = reduceMotion ? 0 : 420;
+        const growMs = reduceMotion ? 0 : 1100;
+        let settled = false;
 
         site.classList.add("is-revealed");
-        if (heroCard) {
-          heroCard.classList.add("is-visible", "is-growing");
-        }
-
-        window.setTimeout(() => {
-          gate.classList.add("is-growing");
-        }, clearKraftMs);
 
         function settleHero() {
-          if (gate.classList.contains("is-gone")) return;
+          if (settled || gate.classList.contains("is-gone")) return;
+          settled = true;
           landOnHero();
+
+          let from = null;
+          if (inviteCard) {
+            from = inviteCard.getBoundingClientRect();
+            inviteCard.classList.remove("is-slip-growing");
+            inviteCard.style.visibility = "hidden";
+            inviteCard.style.opacity = "0";
+            inviteCard.style.transition = "none";
+            inviteCard.setAttribute("aria-hidden", "true");
+          }
           if (heroCard) {
-            const from = heroCard.getBoundingClientRect();
-            heroCard.classList.remove("is-growing");
-            heroCard.classList.add("is-settled");
-            const to = heroCard.getBoundingClientRect();
-            const dx = from.left - to.left;
-            const dy = from.top - to.top;
-            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+            heroCard.classList.add("is-settled", "is-visible");
+            if (from && from.width > 0) {
+              const to = heroCard.getBoundingClientRect();
+              const dx = from.left - to.left;
+              const dy = from.top - to.top;
+              const sx = from.width / Math.max(1, to.width);
+              const sy = from.height / Math.max(1, to.height);
               heroCard.style.transition = "none";
-              heroCard.style.transform = "translate(" + dx + "px," + dy + "px)";
+              heroCard.style.transformOrigin = "top left";
+              heroCard.style.transform =
+                "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy + ")";
               window.requestAnimationFrame(function () {
-                heroCard.style.transition = "transform 0.18s ease-out";
-                heroCard.style.transform = "none";
-                window.setTimeout(function () {
-                  heroCard.style.transition = "";
-                  heroCard.style.transform = "";
-                }, 200);
+                window.requestAnimationFrame(function () {
+                  heroCard.style.transition = "transform 0.22s ease-out";
+                  heroCard.style.transform = "none";
+                  window.setTimeout(function () {
+                    heroCard.style.transition = "";
+                    heroCard.style.transform = "";
+                    heroCard.style.transformOrigin = "";
+                  }, 260);
+                });
               });
             }
           }
@@ -1810,11 +1892,68 @@
           window.requestAnimationFrame(landOnHero);
         }
 
-        if (reduceMotion || !heroCard) {
+        function runGrowFromRect() {
+          if (!inviteCard || settled || gate.classList.contains("is-gone")) return;
+
+          const rect = inviteCard.getBoundingClientRect();
+          const targetW = Math.min(28 * 16, window.innerWidth - 32);
+          const targetLeft = (window.innerWidth - targetW) / 2;
+          const targetTop = window.innerHeight * 0.42;
+          const padY = Math.min(44, Math.max(28, window.innerWidth * 0.05));
+          const padX = Math.min(36, Math.max(20, window.innerWidth * 0.04));
+          const lockPad = window.getComputedStyle(inviteCard).padding;
+
+          document.body.appendChild(inviteCard);
+          inviteCard.style.animation = "none";
+          inviteCard.style.transition = "none";
+          inviteCard.style.left = rect.left + "px";
+          inviteCard.style.top = rect.top + "px";
+          inviteCard.style.width = rect.width + "px";
+          inviteCard.style.height = rect.height + "px";
+          inviteCard.style.right = "auto";
+          inviteCard.style.bottom = "auto";
+          inviteCard.style.transform = "none";
+          inviteCard.style.padding = lockPad;
+          inviteCard.style.overflow = "hidden";
+          inviteCard.classList.add("is-slip-growing");
+
+          window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+              inviteCard.style.transition =
+                "left 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
+                "top 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
+                "width 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
+                "height 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
+                "padding 1.1s cubic-bezier(0.4, 0, 0.2, 1)";
+              inviteCard.style.left = targetLeft + "px";
+              inviteCard.style.top = targetTop + "px";
+              inviteCard.style.width = targetW + "px";
+              inviteCard.style.height = Math.round(targetW * 1.15) + "px";
+              inviteCard.style.padding = padY + "px " + padX + "px";
+            });
+          });
+
+          window.setTimeout(settleHero, growMs + 80);
+        }
+
+        function startClearThenGrow() {
+          if (gate.classList.contains("is-gone") || settled) return;
+          if (!inviteCard) {
+            settleHero();
+            return;
+          }
+          /*
+            1) Kraft clears while slip stays in the pocket (front fades → full card reveals).
+            2) Then FLIP-grow the same card. Avoids strip→full snap over opaque kraft.
+          */
+          gate.classList.add("is-growing");
+          window.setTimeout(runGrowFromRect, kraftClearMs);
+        }
+
+        if (reduceMotion || !inviteCard) {
           settleHero();
         } else {
-          heroCard.addEventListener("animationend", settleHero, { once: true });
-          window.setTimeout(settleHero, emergeGrowMs + 80);
+          window.setTimeout(startClearThenGrow, riseMs);
         }
       }
 
