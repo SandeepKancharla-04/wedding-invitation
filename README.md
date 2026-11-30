@@ -1,23 +1,20 @@
 # Sandeep & Anjali — Wedding Invitation
 
-A simple, elegant wedding invitation site for **Sandeep & Anjali** — March 20, 2027 at White Manor Country Club, Malvern, PA.
+Single-file hydrangea-garden invitation (`index.html`).
 
-## Develop
+## Customize
+
+Edit `window.WEDDING_CONFIG` near the top of `index.html`.
+
+## Local preview
+
+Open `index.html` in a browser, or:
 
 ```bash
-npm install
-npm run dev
+python3 -m http.server 5173 --bind 127.0.0.1
 ```
 
-## Build
+## Publish
 
-```bash
-npm run build
-npm run preview
-```
-
-## Sections
-
-- Hero (names, date, CTAs)
-- Venue (address + Google Maps link)
-- Placeholders: Schedule, RSVP, Travel & Stay, Dress Code, Registry
+Push `main`, then deploy the same `index.html` to the `gh-pages` branch (GitHub Pages).
+Public URL: https://sandeepkancharla-04.github.io/wedding-invitation/
