@@ -176,34 +176,25 @@
       transform: translate3d(0, 0, 0) scale(1);
     }
 
-    /*
-      Single-card morph dismiss (~900ms):
-      kraft shell fades away; the cream invite card stays and grows into hero.
-      Site hero stays hidden until gate is gone — never two text layers.
-    */
-    .envelope-gate.is-dismissing .envelope-wrap {
+    /* During grow: don't nuke the flap — is-opening already clears kraft on a delay.
+       Only suppress the unused slip so one paper (hero card) scales up. */
+    .envelope-gate.is-growing .envelope-wrap {
       pointer-events: none;
-      transform: translate3d(0, -10px, 0);
-      transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    .envelope-gate.is-dismissing .envelope__back,
-    .envelope-gate.is-dismissing .envelope__flap,
-    .envelope-gate.is-dismissing .envelope__liner,
-    .envelope-gate.is-dismissing .envelope__script,
-    .envelope-gate.is-dismissing .wax-seal {
+    .envelope-gate.is-growing .invite-card {
       opacity: 0 !important;
-      transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+      visibility: hidden;
       pointer-events: none;
     }
 
-    @keyframes card-morph {
-      0% {
-        transform: translateY(-8%) scale(1);
+    /* One continuous scale in-flow: envelope-sized → full hero (same element, no settle jump) */
+    @keyframes hero-grow {
+      from {
+        transform: scale(0.48);
       }
-      100% {
-        /* Grow toward final hero footprint before the instant site-hero swap */
-        transform: translateY(-48%) scale(1.62);
+      to {
+        transform: scale(1);
       }
     }
 
@@ -249,16 +240,6 @@
       border-radius: 0.15rem;
       overflow: visible;
       transform-style: preserve-3d;
-    }
-
-    .envelope-gate.is-dismissing .envelope {
-      background: transparent !important;
-      background-color: transparent !important;
-    }
-
-    .envelope-gate.is-dismissing .invite-card {
-      z-index: 20;
-      animation: card-morph 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
     }
 
     .envelope__back {
@@ -428,9 +409,10 @@
         opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.32s;
     }
 
+    /* Slip stays hidden — the site hero card is the single growing paper */
     .envelope.is-opening .invite-card {
-      transform: translateY(-8%);
-      opacity: 1;
+      opacity: 0 !important;
+      visibility: hidden;
     }
 
     .invite-card__eyebrow {
@@ -470,16 +452,9 @@
     }
 
     .envelope-gate.is-opening .open-hint,
-    .envelope-gate.is-dismissing .open-hint,
+    .envelope-gate.is-growing .open-hint,
     .envelope-gate.is-gone .open-hint {
       opacity: 0;
-      animation: none;
-    }
-
-    .envelope-gate.is-dismissing .floral-corner,
-    .envelope-gate.is-dismissing .open-hint {
-      opacity: 0 !important;
-      transition: opacity 0.45s ease;
       animation: none;
     }
 
@@ -532,7 +507,7 @@
       transform: none;
     }
 
-    /* Site hero stays hidden until gate is gone — morph card is the only text during open */
+    /* Hero card: hidden until grow; then ONE continuous scale to full size */
     .hero__card.reveal,
     .hero__card {
       opacity: 0;
@@ -541,13 +516,26 @@
       background-color: var(--paper) !important;
     }
 
+    .hero__card.is-growing {
+      opacity: 1 !important;
+      transform-origin: center center;
+      transition: none !important;
+      animation: hero-grow 1.15s ease-in-out forwards;
+      /* Stay in document flow so scale(1) → settled is identical (no position snap) */
+      pointer-events: none;
+      z-index: 5;
+    }
+
     .site.is-revealed .hero__card.reveal,
     .site.is-revealed .hero__card {
       opacity: 1 !important;
-      transform: none !important;
-      /* Kill .reveal's 0.9s opacity transition — instant handoff from morph card */
       transition: none !important;
+    }
+
+    .site.is-revealed .hero__card.is-settled {
+      transform: none !important;
       animation: none !important;
+      pointer-events: auto;
     }
 
     .site-header {
@@ -1680,12 +1668,13 @@
         }
         if (
           gate.classList.contains("is-opening") ||
-          gate.classList.contains("is-dismissing") ||
+          gate.classList.contains("is-growing") ||
           gate.classList.contains("is-gone")
         ) {
           return;
         }
 
+        const heroCard = document.querySelector(".hero__card");
         gate.classList.add("is-opening");
         document.body.classList.add("is-opening-invite");
         document.body.classList.remove("is-locked");
@@ -1695,36 +1684,49 @@
           envelope.classList.add("is-opening");
         });
 
+        seal.setAttribute("aria-hidden", "true");
+        seal.tabIndex = -1;
+
         /*
-          Single-card morph:
-          1) flap opens → cream invite card rises (only text layer)
-          2) kraft shell fades; cream card grows
-          3) gate gone → site hero takes over (same cream paper, no second panel mid-open)
+          One continuous grow on the same .hero__card (in-flow scale):
+          start as kraft clears so the paper is never missing, ease-in-out ~1.15s
+          envelope size → full hero. No second morph / no settle position snap.
         */
-        const dismissAfter = reduceMotion ? 0 : 1050;
-        const goneAfter = reduceMotion ? 0 : 1050 + 900;
+        /* Start grow as kraft clears so flap+card overlap briefly, then only card scales */
+        const growAfter = reduceMotion ? 0 : 280;
+        const growMs = reduceMotion ? 0 : 1150;
 
         window.setTimeout(() => {
           landOnHero();
-          seal.setAttribute("aria-hidden", "true");
-          seal.tabIndex = -1;
-          gate.classList.add("is-dismissing");
-        }, dismissAfter);
-
-        window.setTimeout(() => {
-          const heroCard = document.querySelector(".hero__card");
-          if (heroCard) heroCard.classList.add("is-visible");
-          /* Paint solid hero first, then hide morph gate in the same turn — no ghost fade */
+          gate.classList.add("is-growing");
           site.classList.add("is-revealed");
-          void site.offsetHeight;
-          gate.classList.add("is-gone");
-          document.body.classList.remove("is-opening-invite");
-          landOnHero();
-          if (document.activeElement && document.activeElement.blur) {
-            document.activeElement.blur();
+          if (heroCard) {
+            heroCard.classList.add("is-visible", "is-growing");
           }
-          window.requestAnimationFrame(landOnHero);
-        }, goneAfter);
+
+          function settleHero() {
+            if (gate.classList.contains("is-gone")) return;
+            if (heroCard) {
+              heroCard.classList.remove("is-growing");
+              heroCard.classList.add("is-settled");
+            }
+            gate.classList.add("is-gone");
+            document.body.classList.remove("is-opening-invite");
+            landOnHero();
+            if (document.activeElement && document.activeElement.blur) {
+              document.activeElement.blur();
+            }
+            window.requestAnimationFrame(landOnHero);
+          }
+
+          if (reduceMotion || !heroCard) {
+            settleHero();
+            return;
+          }
+
+          heroCard.addEventListener("animationend", settleHero, { once: true });
+          window.setTimeout(settleHero, growMs + 80);
+        }, growAfter);
       }
 
       seal.addEventListener("click", openEnvelope);
