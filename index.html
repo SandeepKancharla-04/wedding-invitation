@@ -176,13 +176,46 @@
       transform: translate3d(0, 0, 0) scale(1);
     }
 
-    /* After flap finishes: whole envelope eases away on cream (no card yet) */
-    .envelope-gate.is-clearing .envelope-wrap {
-      opacity: 0;
-      transform: translate3d(0, -14px, 0) scale(0.985);
-      transition:
-        opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-        transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    /*
+      ONE fluid envelope motion (no pause/hold):
+      flap opens while kraft stays, then wrap eases out — same 1.25s timeline.
+      Grow starts on animationend (zero hold). Hero stays hidden until then.
+    */
+    @keyframes envelope-fluid-exit {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      38% {
+        opacity: 1;
+        transform: translate3d(0, -4px, 0) scale(0.995);
+      }
+      78% {
+        opacity: 0.2;
+        transform: translate3d(0, -14px, 0) scale(0.97);
+      }
+      /* Hit invisible before the clock ends so grow can start with no cream gap */
+      88%,
+      100% {
+        opacity: 0;
+        transform: translate3d(0, -18px, 0) scale(0.96);
+      }
+    }
+
+    @keyframes flap-fluid-open {
+      0% {
+        transform: rotateX(0deg);
+      }
+      48% {
+        transform: rotateX(-158deg);
+      }
+      100% {
+        transform: rotateX(-158deg);
+      }
+    }
+
+    .envelope-gate.is-opening .envelope-wrap {
+      animation: envelope-fluid-exit 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
       pointer-events: none;
     }
 
@@ -191,10 +224,11 @@
       opacity: 0 !important;
       visibility: hidden;
       pointer-events: none;
+      animation: none !important;
     }
 
-    .envelope-gate.is-growing .invite-card,
-    .envelope-gate.is-clearing .invite-card {
+    .envelope-gate.is-opening .invite-card,
+    .envelope-gate.is-growing .invite-card {
       opacity: 0 !important;
       visibility: hidden;
       pointer-events: none;
@@ -294,16 +328,14 @@
       transform: rotateX(0deg);
       background: linear-gradient(180deg, #d8bc8f 0%, var(--kraft) 100%);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
-      /* Long, smooth hinge — keep flap visible (no opacity fade) while it opens */
-      transition: transform 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95);
       z-index: 5;
       backface-visibility: visible;
       transform-style: preserve-3d;
     }
 
     .envelope.is-opening .envelope__flap {
-      /* Open upward; stop short of 180° so the swing stays readable */
-      transform: rotateX(-158deg);
+      /* Same timeline as wrap exit — hinge early, then hold while wrap fades out */
+      animation: flap-fluid-open 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
       pointer-events: none;
     }
 
@@ -376,7 +408,7 @@
       opacity: 0;
       pointer-events: none;
       transform: translate(-50%, -50%) scale(0.78);
-      transition-duration: 0.45s;
+      transition-duration: 0.22s;
     }
 
     /* One cream invitation card that rises from the envelope → morphs into hero */
@@ -451,7 +483,6 @@
     }
 
     .envelope-gate.is-opening .open-hint,
-    .envelope-gate.is-clearing .open-hint,
     .envelope-gate.is-growing .open-hint,
     .envelope-gate.is-gone .open-hint {
       opacity: 0;
@@ -1668,7 +1699,6 @@
         }
         if (
           gate.classList.contains("is-opening") ||
-          gate.classList.contains("is-clearing") ||
           gate.classList.contains("is-growing") ||
           gate.classList.contains("is-gone")
         ) {
@@ -1676,6 +1706,7 @@
         }
 
         const heroCard = document.querySelector(".hero__card");
+        const wrap = document.getElementById("envelopeWrap");
         gate.classList.add("is-opening");
         document.body.classList.add("is-opening-invite");
         document.body.classList.remove("is-locked");
@@ -1689,22 +1720,17 @@
         seal.tabIndex = -1;
 
         /*
-          Strict sequence (no envelope+card stack):
-          1) Smooth flap open on kraft (~1.35s) — hero stays hidden
-          2) Envelope clears fully (~0.5s)
-          3) THEN continuous card grow (~1.15s ease-in-out)
+          Fluid handoff (no pause, no overlap):
+          1) One 1.25s envelope motion — flap opens + wrap exits on same timeline
+          2) On that animationend → continuous card grow starts immediately
         */
-        /* flap 1.4s, then clear, then grow — no overlap */
-        const flapMs = reduceMotion ? 0 : 1450;
-        const clearMs = reduceMotion ? 0 : 400;
+        const openMs = reduceMotion ? 0 : 1150;
         const growMs = reduceMotion ? 0 : 1150;
 
-        window.setTimeout(() => {
-          landOnHero();
-          gate.classList.add("is-clearing");
-        }, flapMs);
-
-        window.setTimeout(() => {
+        function startGrow() {
+          if (gate.classList.contains("is-growing") || gate.classList.contains("is-gone")) {
+            return;
+          }
           landOnHero();
           gate.classList.add("is-growing");
           site.classList.add("is-revealed");
@@ -1734,7 +1760,23 @@
 
           heroCard.addEventListener("animationend", settleHero, { once: true });
           window.setTimeout(settleHero, growMs + 80);
-        }, flapMs + clearMs);
+        }
+
+        if (reduceMotion) {
+          startGrow();
+        } else {
+          /* Start grow when exit is visually done (~88%), not after empty cream tail */
+          window.setTimeout(startGrow, Math.round(openMs * 0.88));
+          if (wrap) {
+            wrap.addEventListener(
+              "animationend",
+              (e) => {
+                if (e.animationName === "envelope-fluid-exit") startGrow();
+              },
+              { once: true },
+            );
+          }
+        }
       }
 
       seal.addEventListener("click", openEnvelope);
