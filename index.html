@@ -3,15 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#F8F5F0" />
+  <meta name="color-scheme" content="light only" />
   <meta
     name="description"
     content="You're invited to the wedding of Sandeep & Anjali — March 20, 2027 at White Manor Country Club, Malvern, PA."
   />
   <title>Sandeep & Anjali — March 20, 2027</title>
+  <!-- Paint cream before any CSS/fonts load — never browser white -->
+  <style>
+    html,
+    body {
+      background: #f8f5f0 !important;
+      background-color: #f8f5f0 !important;
+    }
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- display=block reduces invisible-text flash; preload stylesheet -->
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Montserrat:wght@300;400;500&display=swap"
+    rel="preload"
+    as="style"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Montserrat:wght@300;400;500&display=block"
+  />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Montserrat:wght@300;400;500&display=block"
     rel="stylesheet"
   />
   <style>
@@ -19,8 +35,8 @@
        (structure/motion only; original artwork & copy). Soft cream / kraft /
        blush with hydrangea-adjacent periwinkle accents. */
     :root {
-      --cream: #f7f1e8;
-      --ivory: #fffcf7;
+      --cream: #f8f5f0;
+      --ivory: #f3ebe3;
       --kraft: #c4a574;
       --kraft-deep: #a8895a;
       --blush: #e7c4bc;
@@ -52,21 +68,36 @@
 
     html {
       scroll-behavior: smooth;
+      background: var(--cream) !important;
+      background-color: var(--cream) !important;
+      min-height: 100%;
     }
 
     body {
       margin: 0;
       min-width: 320px;
+      min-height: 100svh;
       font-family: var(--font-body);
       font-weight: 300;
       font-size: 1rem;
       line-height: 1.7;
       color: var(--ink);
-      background: var(--cream);
+      background: var(--cream) !important;
+      background-color: var(--cream) !important;
     }
 
     body.is-locked {
       overflow: hidden;
+    }
+
+    /* Permanent opaque cream layer — always behind everything */
+    #cream-underlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: var(--cream);
+      background-color: var(--cream);
+      pointer-events: none;
     }
 
     a {
@@ -104,12 +135,9 @@
       top: 1rem;
     }
 
-    /* ========== Envelope gate ========== */
-    html,
-    body {
-      background-color: var(--cream);
-    }
-
+    /* ========== Envelope gate ==========
+       NEVER fade the gate panel itself (that revealed white).
+       Fade only .envelope-wrap; gate stays solid cream until removed. */
     .envelope-gate {
       position: fixed;
       inset: 0;
@@ -117,16 +145,12 @@
       display: grid;
       place-items: center;
       padding: clamp(1rem, 4vw, 2rem);
-      /* Solid cream base so crossfade never flashes browser-white */
-      background: var(--cream);
-      background-image: radial-gradient(70% 55% at 50% 40%, #fffaf4 0%, transparent 60%);
-      transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1);
+      background: var(--cream) !important;
+      background-color: var(--cream) !important;
+      background-image: none;
+      opacity: 1;
       /* Keep intercepting clicks until .is-gone — prevents ghost-click to RSVP */
       pointer-events: auto;
-    }
-
-    .envelope-gate.is-fading {
-      opacity: 0;
     }
 
     .envelope-gate.is-gone {
@@ -145,6 +169,14 @@
       flex-direction: column;
       align-items: center;
       gap: 1.25rem;
+      opacity: 1;
+      transition: opacity 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Fade envelope graphic only — cream gate behind stays opaque */
+    .envelope-gate.is-fading .envelope-wrap {
+      opacity: 0;
+      pointer-events: none;
     }
 
     .envelope-stage {
@@ -375,6 +407,12 @@
       animation: none;
     }
 
+    .envelope-gate.is-fading .floral-corner {
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      animation: none;
+    }
+
     @media (max-width: 480px) {
       .envelope-stage {
         padding: 2.1rem 1.35rem 2.35rem;
@@ -406,20 +444,27 @@
       }
     }
 
-    /* ========== Site chrome ========== */
+    /* ========== Site chrome ==========
+       Site is ALWAYS opaque cream (never opacity:0 — that caused white flash).
+       Soft entrance animates only .site-main content. */
     .site {
       position: relative;
       z-index: 1;
       min-height: 100svh;
-      background: var(--cream);
-      opacity: 0;
-      transform: translateY(12px);
-      transition:
-        opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      background: var(--cream) !important;
+      background-color: var(--cream) !important;
+      opacity: 1;
     }
 
-    .site.is-revealed {
+    .site-main {
+      opacity: 0;
+      transform: translateY(14px);
+      transition:
+        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .site.is-revealed .site-main {
       opacity: 1;
       transform: none;
     }
@@ -429,7 +474,7 @@
       top: 0;
       z-index: 40;
       backdrop-filter: blur(10px);
-      background: rgba(247, 241, 232, 0.9);
+      background: rgba(248, 245, 240, 0.94);
       border-bottom: 1px solid var(--line);
     }
 
@@ -473,7 +518,7 @@
       flex-direction: column;
       gap: 0.2rem;
       padding: 0.75rem var(--space) 1rem;
-      background: rgba(255, 252, 247, 0.98);
+      background: rgba(248, 245, 240, 0.98);
       border-bottom: 1px solid var(--line);
     }
 
@@ -632,7 +677,7 @@
       place-items: center;
       padding: clamp(2.5rem, 7vw, 4rem) var(--space);
       background:
-        radial-gradient(70% 50% at 50% 0%, #fffaf3 0%, transparent 55%),
+        radial-gradient(70% 50% at 50% 0%, #f8f5f0 0%, transparent 55%),
         var(--cream);
     }
 
@@ -1087,7 +1132,7 @@
     .site-footer {
       padding: 2.4rem var(--space) 3rem;
       text-align: center;
-      background: #efe4d7;
+      background: #efe8df;
       color: var(--ink-muted);
       font-size: 0.88rem;
     }
@@ -1132,7 +1177,8 @@
       .floral-corner,
       .envelope__script,
       .open-hint,
-      .site {
+      .site-main,
+      .envelope-wrap {
         opacity: 1;
         transform: none;
         animation: none;
@@ -1213,7 +1259,7 @@
         <circle cx="86" cy="78" r="28" fill="#E7C4BC" />
         <circle cx="118" cy="70" r="24" fill="#EDD0C0" />
         <circle cx="108" cy="102" r="26" fill="#AEB6D0" opacity="0.9" />
-        <circle cx="78" cy="104" r="18" fill="#F7F1E8" />
+        <circle cx="78" cy="104" r="18" fill="#F8F5F0" />
         <circle cx="130" cy="100" r="16" fill="#B7C2B4" />
         <circle cx="96" cy="58" r="13" fill="#D4A59C" opacity="0.85" />
         <circle cx="64" cy="70" r="12" fill="#8F9BB8" opacity="0.75" />
@@ -1224,8 +1270,10 @@
     </symbol>
   </svg>
 
+  <div id="cream-underlay" aria-hidden="true"></div>
+
   <div class="envelope-gate" id="envelopeGate" role="dialog" aria-modal="true" aria-label="Open wedding invitation">
-    <div class="envelope-wrap">
+    <div class="envelope-wrap" id="envelopeWrap">
       <div class="envelope-stage">
         <svg class="floral-corner floral-corner--tr" viewBox="0 0 200 200" aria-hidden="true">
           <use href="#floral-cluster"></use>
@@ -1271,6 +1319,7 @@
       </div>
     </header>
 
+    <div class="site-main" id="siteMain">
     <main id="main">
       <section class="hero section" id="top" aria-label="Wedding invitation hero">
         <svg class="float-floral float-floral--tr" viewBox="0 0 200 200" aria-hidden="true"><use href="#floral-cluster"></use></svg>
@@ -1428,6 +1477,7 @@
       <strong id="footerNames">Sandeep &amp; Anjali</strong>
       <span id="footerDate">March 20, 2027</span>
     </footer>
+    </div>
   </div>
 
   <script>
@@ -1541,7 +1591,7 @@
         document.body.classList.add("is-opening-invite");
         document.body.classList.remove("is-locked");
 
-        /* Site cream is under the gate immediately — no white gap when gate fades */
+        /* Site is already opaque cream under the gate — reveal main content */
         site.classList.add("is-revealed");
         landOnHero();
 
@@ -1549,26 +1599,26 @@
           envelope.classList.add("is-opening");
         });
 
-        const fadeAfter = reduceMotion ? 0 : 1550;
-        const goneAfter = reduceMotion ? 0 : 1550 + 1000;
+        /* Fade only envelope-wrap; gate panel stays solid cream, then hide */
+        const fadeWrapAfter = reduceMotion ? 0 : 1500;
+        const hideGateAfter = reduceMotion ? 0 : 1500 + 900;
 
         window.setTimeout(() => {
           landOnHero();
           gate.classList.add("is-fading");
           seal.setAttribute("aria-hidden", "true");
           seal.tabIndex = -1;
-        }, fadeAfter);
+        }, fadeWrapAfter);
 
         window.setTimeout(() => {
           gate.classList.add("is-gone");
           document.body.classList.remove("is-opening-invite");
           landOnHero();
-          /* Avoid focusing links that can scroll; blur seal instead */
           if (document.activeElement && document.activeElement.blur) {
             document.activeElement.blur();
           }
           window.requestAnimationFrame(landOnHero);
-        }, goneAfter);
+        }, hideGateAfter);
       }
 
       seal.addEventListener("click", openEnvelope);
