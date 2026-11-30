@@ -177,42 +177,27 @@
     }
 
     /*
-      Pocket rise then grow:
-      invite-card sits BEHIND opaque .envelope__front (z2 < z4).
-      Only the portion above the pocket rim shows while rising; kraft never goes translucent over the card.
-      After the slip clears the rim, kraft fades and the same invite-card grows.
+      One soft ~1.8s open — no staged pauses:
+      0–0.4s flap · 0.12–0.65s slip out of pocket · 0.5–0.85s kraft fade · 0.65–1.8s continuous grow
+      Slip stays behind opaque .envelope__front until kraft fades (no ghosting).
     */
-    @keyframes flap-fluid-open {
-      0% {
+    @keyframes flap-open {
+      from {
         transform: rotateX(0deg);
       }
-      42% {
-        transform: rotateX(-158deg);
-      }
-      100% {
-        transform: rotateX(-158deg);
+      to {
+        transform: rotateX(-152deg);
       }
     }
 
-    @keyframes kraft-clear {
-      0% {
-        opacity: 1;
+    @keyframes slip-out {
+      from {
+        transform: translate3d(0, 32%, 0);
       }
-      100% {
-        opacity: 0;
-      }
-    }
-
-    /* Tucked fully in pocket → rise out the TOP opening past the rim */
-    @keyframes slip-rise-pocket {
-      0% {
-        transform: translate3d(0, 40%, 0);
-      }
-      100% {
-        transform: translate3d(0, -110%, 0);
+      to {
+        transform: translate3d(0, -92%, 0);
       }
     }
-
 
     .envelope-gate.is-opening .envelope-wrap {
       pointer-events: none;
@@ -228,21 +213,30 @@
       background: linear-gradient(160deg, #d2b589 0%, var(--kraft) 45%, #b99563 100%);
     }
 
-    /* Kraft clears only after pocket rise — never translucent overlay during emerge */
+    /* Soft kraft exit overlaps end of slip — still opaque while card is behind front */
+    /* Kraft stays fully opaque through the slip (no translucent ghosting).
+       Quick soft clear only when grow begins (.is-growing). */
     .envelope-gate.is-growing .envelope__back,
     .envelope-gate.is-growing .envelope__front,
-    .envelope-gate.is-growing .envelope__flap,
     .envelope-gate.is-growing .envelope__hinge,
     .envelope-gate.is-growing .envelope__liner,
-    .envelope-gate.is-growing .floral-corner,
-    .envelope-gate.is-growing .open-hint {
-      animation: kraft-clear 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    .envelope-gate.is-growing .envelope__flap {
+      opacity: 0 !important;
+      visibility: hidden;
+      transition: opacity 0.18s cubic-bezier(0.33, 0.1, 0.25, 1);
       pointer-events: none;
+      animation: none !important;
     }
 
-    /* Seal/script already faded during open — do NOT restart opacity at 1 */
-    .envelope-gate.is-growing .envelope__script,
-    .envelope-gate.is-growing .wax-seal {
+    .envelope-gate.is-opening .floral-corner,
+    .envelope-gate.is-opening .open-hint {
+      opacity: 0 !important;
+      animation: none !important;
+      transition: opacity 0.25s ease;
+    }
+
+    .envelope-gate.is-opening .envelope__script,
+    .envelope-gate.is-opening .wax-seal {
       opacity: 0 !important;
       visibility: hidden !important;
       animation: none !important;
@@ -346,16 +340,6 @@
       box-shadow: inset 0 12px 16px -12px rgba(74, 58, 36, 0.35);
     }
 
-    .envelope-gate.is-growing .envelope__pocket {
-      overflow: visible;
-    }
-
-    /* Flap phase: kraft body STAYS opaque while flap opens and slip rises */
-    .envelope-gate.is-opening .floral-corner {
-      opacity: 0 !important;
-      animation: none;
-      transition: opacity 0.4s ease;
-    }
 
     /* Isolated 3D hinge — keeps flap rotateX without breaking pocket z-index */
     .envelope__hinge {
@@ -383,7 +367,7 @@
     }
 
     .envelope.is-opening .envelope__flap {
-      animation: flap-fluid-open 0.95s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation: flap-open 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
       pointer-events: none;
     }
 
@@ -456,8 +440,8 @@
     .envelope.is-opening .wax-seal {
       opacity: 0;
       pointer-events: none;
-      transform: translate(-50%, -50%) scale(0.78);
-      transition-duration: 0.22s;
+      transform: translate(-50%, -50%) scale(0.92);
+      transition-duration: 0.2s;
     }
 
     /*
@@ -468,7 +452,6 @@
       position: absolute;
       left: 2%;
       right: 2%;
-      /* Sit in lower pocket (behind front). Pocket top:-70% leaves room to rise. */
       top: 55%;
       height: 55%;
       z-index: 2;
@@ -482,11 +465,11 @@
       background: var(--paper) !important;
       background-color: var(--paper) !important;
       border-radius: 0.2rem;
-      box-shadow: 0 10px 24px rgba(90, 82, 72, 0.2);
+      box-shadow: 0 8px 20px rgba(90, 82, 72, 0.16);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transform: translate3d(0, 40%, 0);
+      transform: translate3d(0, 32%, 0);
       transform-origin: center bottom;
       will-change: transform;
       box-sizing: border-box;
@@ -495,7 +478,7 @@
     .envelope.is-opening .invite-card:not(.is-slip-growing) {
       visibility: visible;
       opacity: 1;
-      animation: slip-rise-pocket 1.05s cubic-bezier(0.33, 0.1, 0.2, 1) forwards;
+      animation: slip-out 0.55s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
     }
 
     .invite-card__eyebrow {
@@ -546,33 +529,34 @@
       pointer-events: none;
     }
 
-    /* After kraft clears: same card grows as fixed hero stand-in (FLIP via inline styles) */
+    /* Same slip grows to hero (inline FLIP styles) — soft continuous ease */
     .invite-card.is-slip-growing {
       position: fixed !important;
       right: auto;
       bottom: auto;
-      height: auto;
       z-index: 9600;
       margin: 0;
-      border-radius: 0.25rem;
+      /* Match hero scallop so settle is not a shape swap */
+      border-radius: 42% 42% 0.55rem 0.55rem / 18% 18% 0.55rem 0.55rem;
+      border: 1px solid var(--line);
       visibility: visible !important;
       opacity: 1 !important;
       animation: none !important;
       transform: none;
       transform-origin: center center;
       box-sizing: border-box;
-      will-change: left, top, width, padding;
+      will-change: left, top, width, height, padding;
     }
 
     .invite-card.is-slip-growing .invite-card__names {
       font-size: clamp(2.4rem, 10vw, 4rem);
-      transition: font-size 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: font-size 1s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
     .invite-card.is-slip-growing .invite-card__place,
     .invite-card.is-slip-growing .invite-card__ctas {
       opacity: 1;
-      transition: opacity 0.55s ease 0.15s;
+      transition: opacity 0.4s ease 0.1s;
     }
 
     .open-hint {
@@ -1834,12 +1818,13 @@
         seal.tabIndex = -1;
 
         /*
-          Phase 1 (~0.95s): flap opens; invite-card rises from pocket BEHIND opaque front.
-          Phase 2: kraft clears; same invite-card grows fixed; then settle to site hero.
+          Soft continuous open (~1.8s):
+          flap + slip (CSS) → handoff grow at ~0.65s → settle at ~1.8s.
+          Kraft fade is CSS-delayed on is-opening — no separate pause stage.
         */
-        const riseMs = reduceMotion ? 0 : 1050;
-        const kraftClearMs = reduceMotion ? 0 : 420;
-        const growMs = reduceMotion ? 0 : 1100;
+        const growAtMs = reduceMotion ? 0 : 520;
+        const growMs = reduceMotion ? 0 : 1050;
+        const ease = "cubic-bezier(0.22, 0.61, 0.36, 1)";
         let settled = false;
 
         site.classList.add("is-revealed");
@@ -1849,6 +1834,7 @@
           settled = true;
           landOnHero();
 
+          /* One card only: hide slip, FLIP site hero from its last rect */
           let from = null;
           if (inviteCard) {
             from = inviteCard.getBoundingClientRect();
@@ -1860,7 +1846,7 @@
           }
           if (heroCard) {
             heroCard.classList.add("is-settled", "is-visible");
-            if (from && from.width > 0) {
+            if (from && from.width > 1) {
               const to = heroCard.getBoundingClientRect();
               const dx = from.left - to.left;
               const dy = from.top - to.top;
@@ -1872,13 +1858,13 @@
                 "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy + ")";
               window.requestAnimationFrame(function () {
                 window.requestAnimationFrame(function () {
-                  heroCard.style.transition = "transform 0.22s ease-out";
+                  heroCard.style.transition = "transform 0.2s " + ease;
                   heroCard.style.transform = "none";
                   window.setTimeout(function () {
                     heroCard.style.transition = "";
                     heroCard.style.transform = "";
                     heroCard.style.transformOrigin = "";
-                  }, 260);
+                  }, 240);
                 });
               });
             }
@@ -1892,13 +1878,31 @@
           window.requestAnimationFrame(landOnHero);
         }
 
-        function runGrowFromRect() {
+        function startGrow() {
           if (!inviteCard || settled || gate.classList.contains("is-gone")) return;
 
+          gate.classList.add("is-growing");
           const rect = inviteCard.getBoundingClientRect();
-          const targetW = Math.min(28 * 16, window.innerWidth - 32);
-          const targetLeft = (window.innerWidth - targetW) / 2;
-          const targetTop = window.innerHeight * 0.42;
+
+          /* Measure real settled hero box so grow lands on it (no end pop) */
+          let targetW = Math.min(28 * 16, window.innerWidth - 32);
+          let targetH = Math.round(targetW * 1.35);
+          let targetLeft = (window.innerWidth - targetW) / 2;
+          let targetTop = Math.max(72, window.innerHeight * 0.38);
+          if (heroCard) {
+            heroCard.classList.add("is-settled", "is-visible");
+            heroCard.style.visibility = "hidden";
+            const hr = heroCard.getBoundingClientRect();
+            if (hr.width > 1 && hr.height > 1) {
+              targetW = hr.width;
+              targetH = hr.height;
+              targetLeft = hr.left;
+              targetTop = hr.top;
+            }
+            heroCard.classList.remove("is-settled", "is-visible");
+            heroCard.style.visibility = "";
+          }
+
           const padY = Math.min(44, Math.max(28, window.innerWidth * 0.05));
           const padX = Math.min(36, Math.max(20, window.innerWidth * 0.04));
           const lockPad = window.getComputedStyle(inviteCard).padding;
@@ -1920,40 +1924,31 @@
           window.requestAnimationFrame(function () {
             window.requestAnimationFrame(function () {
               inviteCard.style.transition =
-                "left 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
-                "top 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
-                "width 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
-                "height 1.1s cubic-bezier(0.4, 0, 0.2, 1)," +
-                "padding 1.1s cubic-bezier(0.4, 0, 0.2, 1)";
+                "left 1s " +
+                ease +
+                ",top 1s " +
+                ease +
+                ",width 1s " +
+                ease +
+                ",height 1s " +
+                ease +
+                ",padding 1s " +
+                ease;
               inviteCard.style.left = targetLeft + "px";
               inviteCard.style.top = targetTop + "px";
               inviteCard.style.width = targetW + "px";
-              inviteCard.style.height = Math.round(targetW * 1.15) + "px";
+              inviteCard.style.height = targetH + "px";
               inviteCard.style.padding = padY + "px " + padX + "px";
             });
           });
 
-          window.setTimeout(settleHero, growMs + 80);
-        }
-
-        function startClearThenGrow() {
-          if (gate.classList.contains("is-gone") || settled) return;
-          if (!inviteCard) {
-            settleHero();
-            return;
-          }
-          /*
-            1) Kraft clears while slip stays in the pocket (front fades → full card reveals).
-            2) Then FLIP-grow the same card. Avoids strip→full snap over opaque kraft.
-          */
-          gate.classList.add("is-growing");
-          window.setTimeout(runGrowFromRect, kraftClearMs);
+          window.setTimeout(settleHero, growMs + 60);
         }
 
         if (reduceMotion || !inviteCard) {
           settleHero();
         } else {
-          window.setTimeout(startClearThenGrow, riseMs);
+          window.setTimeout(startGrow, growAtMs);
         }
       }
 
