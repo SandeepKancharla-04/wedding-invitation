@@ -176,13 +176,25 @@
       transform: translate3d(0, 0, 0) scale(1);
     }
 
-    /* During grow: don't nuke the flap — is-opening already clears kraft on a delay.
-       Only suppress the unused slip so one paper (hero card) scales up. */
-    .envelope-gate.is-growing .envelope-wrap {
+    /* After flap finishes: whole envelope eases away on cream (no card yet) */
+    .envelope-gate.is-clearing .envelope-wrap {
+      opacity: 0;
+      transform: translate3d(0, -14px, 0) scale(0.985);
+      transition:
+        opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
       pointer-events: none;
     }
 
-    .envelope-gate.is-growing .invite-card {
+    /* Grow phase: envelope fully gone — only the hero card scales */
+    .envelope-gate.is-growing .envelope-wrap {
+      opacity: 0 !important;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .envelope-gate.is-growing .invite-card,
+    .envelope-gate.is-clearing .invite-card {
       opacity: 0 !important;
       visibility: hidden;
       pointer-events: none;
@@ -204,8 +216,9 @@
       width: 100%;
       /* Room for florals outside the envelope without collisions */
       padding: clamp(2.4rem, 9vw, 3.5rem) clamp(2rem, 8vw, 3.25rem);
-      perspective: 1400px;
-      filter: drop-shadow(var(--shadow));
+      /* perspective here — never put filter on this node (it flattens 3D flap) */
+      perspective: 1600px;
+      perspective-origin: 50% 0%;
     }
 
     .floral-corner {
@@ -240,6 +253,8 @@
       border-radius: 0.15rem;
       overflow: visible;
       transform-style: preserve-3d;
+      /* box-shadow instead of parent filter so rotateX flap stays 3D */
+      box-shadow: var(--shadow);
     }
 
     .envelope__back {
@@ -262,28 +277,11 @@
       background-image: none !important;
     }
 
-    /* After seal click: kraft shell clears before/as the cream card rises —
-       only one paper surface visible. Liner never reveals a second panel. */
-    .envelope.is-opening {
-      background: transparent !important;
-      background-color: transparent !important;
-    }
-
-    .envelope.is-opening .envelope__back,
-    .envelope.is-opening .envelope__liner {
-      opacity: 0 !important;
-      visibility: hidden;
-      transition: opacity 0.3s ease 0.28s, visibility 0s linear 0.55s;
-    }
-
-    .envelope-gate.is-opening .envelope-stage {
-      filter: none;
-    }
-
+    /* Flap phase: kraft body STAYS visible while flap opens smoothly alone */
     .envelope-gate.is-opening .floral-corner {
       opacity: 0 !important;
       animation: none;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.4s ease;
     }
 
     .envelope__flap {
@@ -293,18 +291,19 @@
       top: 0;
       height: 58%;
       transform-origin: top center;
+      transform: rotateX(0deg);
       background: linear-gradient(180deg, #d8bc8f 0%, var(--kraft) 100%);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
-      transition:
-        transform 0.85s cubic-bezier(0.65, 0, 0.35, 1) 0.12s,
-        opacity 0.28s ease 0.4s;
+      /* Long, smooth hinge — keep flap visible (no opacity fade) while it opens */
+      transition: transform 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95);
       z-index: 5;
-      backface-visibility: hidden;
+      backface-visibility: visible;
+      transform-style: preserve-3d;
     }
 
     .envelope.is-opening .envelope__flap {
-      transform: rotateX(175deg);
-      opacity: 0;
+      /* Open upward; stop short of 180° so the swing stays readable */
+      transform: rotateX(-158deg);
       pointer-events: none;
     }
 
@@ -452,6 +451,7 @@
     }
 
     .envelope-gate.is-opening .open-hint,
+    .envelope-gate.is-clearing .open-hint,
     .envelope-gate.is-growing .open-hint,
     .envelope-gate.is-gone .open-hint {
       opacity: 0;
@@ -1668,6 +1668,7 @@
         }
         if (
           gate.classList.contains("is-opening") ||
+          gate.classList.contains("is-clearing") ||
           gate.classList.contains("is-growing") ||
           gate.classList.contains("is-gone")
         ) {
@@ -1688,13 +1689,20 @@
         seal.tabIndex = -1;
 
         /*
-          One continuous grow on the same .hero__card (in-flow scale):
-          start as kraft clears so the paper is never missing, ease-in-out ~1.15s
-          envelope size → full hero. No second morph / no settle position snap.
+          Strict sequence (no envelope+card stack):
+          1) Smooth flap open on kraft (~1.35s) — hero stays hidden
+          2) Envelope clears fully (~0.5s)
+          3) THEN continuous card grow (~1.15s ease-in-out)
         */
-        /* Start grow as kraft clears so flap+card overlap briefly, then only card scales */
-        const growAfter = reduceMotion ? 0 : 280;
+        /* flap 1.4s, then clear, then grow — no overlap */
+        const flapMs = reduceMotion ? 0 : 1450;
+        const clearMs = reduceMotion ? 0 : 400;
         const growMs = reduceMotion ? 0 : 1150;
+
+        window.setTimeout(() => {
+          landOnHero();
+          gate.classList.add("is-clearing");
+        }, flapMs);
 
         window.setTimeout(() => {
           landOnHero();
@@ -1726,7 +1734,7 @@
 
           heroCard.addEventListener("animationend", settleHero, { once: true });
           window.setTimeout(settleHero, growMs + 80);
-        }, growAfter);
+        }, flapMs + clearMs);
       }
 
       seal.addEventListener("click", openEnvelope);
