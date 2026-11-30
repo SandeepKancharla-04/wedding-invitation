@@ -1,26 +1,24 @@
 :root {
-  --cream: #f8f5f2;
-  --cream-deep: #efe8e1;
+  --cream: #f7f2ec;
+  --cream-deep: #efe6dc;
+  --paper: #f3ebe3;
   --blush: #edd5ce;
-  --blush-soft: #f3e8e2;
+  --blush-soft: #f4e8e2;
   --rose: #c9a29a;
   --sage: #8fa08a;
   --sage-muted: #b7c4b2;
   --sage-deep: #4a5c48;
-  --ink: #2c3329;
+  --ink: #2f3a32;
   --ink-soft: #5a6556;
-  --paper: rgba(248, 245, 242, 0.72);
-  --shadow-soft: 0 18px 48px rgba(74, 92, 72, 0.08);
 
   --font-display: "Cormorant Garamond", "Times New Roman", serif;
-  --font-script: "Italianno", "Brush Script MT", cursive;
-  --font-body: "Outfit", "Helvetica Neue", sans-serif;
+  --font-body: "Libre Baskerville", "Times New Roman", serif;
 
   font-family: var(--font-body);
-  line-height: 1.6;
-  font-weight: 300;
+  line-height: 1.7;
+  font-weight: 400;
   color: var(--ink);
-  background: var(--cream);
+  background: var(--paper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -40,7 +38,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--cream);
+  background: var(--paper);
 }
 
 img {

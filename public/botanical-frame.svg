@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none" aria-hidden="true">
+  <!-- Original soft botanical frame — inspired by painterly foliage, not copied from any template -->
+  <g opacity="0.92">
+    <path d="M48 86c42-38 96-54 148-38-28 22-54 52-62 92-36-8-68-28-86-54Z" fill="#8FA08A"/>
+    <path d="M126 42c34-18 78-12 108 18-26 8-48 28-58 54-30-10-54-36-50-72Z" fill="#A8B89E"/>
+    <path d="M38 160c28-46 78-70 128-62-18 30-22 66-8 98-42 2-82-8-120-36Z" fill="#B7C4B2"/>
+    <circle cx="168" cy="118" r="7" fill="#C9A29A"/>
+    <circle cx="196" cy="96" r="5" fill="#D4B5AE"/>
+    <circle cx="142" cy="148" r="4.5" fill="#C9A29A"/>
+    <path d="M72 220c18-34 54-52 90-48-8 24-4 52 14 72-36 8-72-2-104-24Z" fill="#8FA08A" opacity=".85"/>
+    <path d="M24 280c22-28 58-40 90-28-12 18-12 42 2 60-34 4-66-8-92-32Z" fill="#A8B89E" opacity=".8"/>
+
+    <path d="M752 92c-44-36-98-48-148-28 26 24 50 56 54 96 38-12 72-36 94-68Z" fill="#8FA08A"/>
+    <path d="M688 48c-32-20-76-18-108 10 26 10 46 32 54 58 32-8 58-36 54-68Z" fill="#A8B89E"/>
+    <path d="M770 168c-30-44-80-66-130-54 16 30 18 66 2 98 42 4 82-4 128-44Z" fill="#B7C4B2"/>
+    <circle cx="640" cy="122" r="6.5" fill="#C9A29A"/>
+    <circle cx="612" cy="98" r="5" fill="#D4B5AE"/>
+    <circle cx="668" cy="150" r="4" fill="#C9A29A"/>
+    <path d="M736 228c-20-32-56-48-92-42 6 24 0 52-18 70 36 10 74 2 110-28Z" fill="#8FA08A" opacity=".85"/>
+
+    <path d="M60 430c36 30 88 42 136 22-22-20-42-48-42-82-34 14-66 34-94 60Z" fill="#A8B89E" opacity=".75"/>
+    <path d="M120 470c28 16 64 14 90-6-18-12-30-34-28-54-28 8-52 28-62 60Z" fill="#8FA08A" opacity=".7"/>
+    <circle cx="148" cy="420" r="5" fill="#C9A29A" opacity=".85"/>
+
+    <path d="M740 426c-38 28-90 38-136 16 24-18 44-46 46-80 32 16 64 38 90 64Z" fill="#A8B89E" opacity=".75"/>
+    <path d="M680 468c-28 14-64 10-88-12 18-10 32-32 30-52 28 10 50 32 58 64Z" fill="#8FA08A" opacity=".7"/>
+    <circle cx="652" cy="418" r="4.5" fill="#D4B5AE" opacity=".85"/>
+  </g>
+</svg>
