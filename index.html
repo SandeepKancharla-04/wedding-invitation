@@ -1519,9 +1519,9 @@
         if (location.hash) {
           history.replaceState(null, "", location.pathname + location.search);
         }
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" in window ? "instant" : "auto" });
-        const hero = document.getElementById("top");
-        if (hero) hero.scrollIntoView({ block: "start", behavior: "auto" });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        window.scrollTo(0, 0);
       }
 
       function openEnvelope(event) {
@@ -1563,8 +1563,11 @@
           gate.classList.add("is-gone");
           document.body.classList.remove("is-opening-invite");
           landOnHero();
-          const brand = document.getElementById("brandLink");
-          if (brand) brand.focus({ preventScroll: true });
+          /* Avoid focusing links that can scroll; blur seal instead */
+          if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur();
+          }
+          window.requestAnimationFrame(landOnHero);
         }, goneAfter);
       }
 
