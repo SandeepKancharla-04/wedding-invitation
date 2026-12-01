@@ -11,35 +11,43 @@
   />
   <title>Sandeep & Anjali — March 20, 2027</title>
   <style>
-    /* Critical first paint — never rely on svh alone; absolute kids collapse height */
+    /* Critical first paint — visible gate before main CSS; no svh-only height */
     html, body {
       background: #e8e2d8 !important;
       background-color: #e8e2d8 !important;
     }
     .envelope-gate {
-      position: fixed !important;
-      inset: 0 !important;
-      z-index: 9000 !important;
-      display: grid !important;
-      place-items: center !important;
-      opacity: 1 !important;
-      visibility: visible !important;
-      background: #e8e2d8 !important;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: grid;
+      place-items: center;
+      opacity: 1;
+      visibility: visible;
+      background: #e8e2d8;
     }
     .envelope {
-      position: relative !important;
-      display: block !important;
-      width: 92vw !important;
-      max-width: 26rem !important;
-      min-height: 32rem !important;
-      height: 85vh !important;
-      opacity: 1 !important;
-      visibility: visible !important;
-      background: #d8d1c6 !important;
+      position: relative;
+      display: block;
+      width: 92vw;
+      max-width: 26rem;
+      min-height: 32rem;
+      height: 85vh;
+      opacity: 1;
+      visibility: visible;
+      background: #d8d1c6;
     }
     .wax-seal {
-      opacity: 1 !important;
-      visibility: visible !important;
+      opacity: 1;
+      visibility: visible;
+    }
+    @media (max-width: 719px) {
+      .envelope {
+        width: 100vw;
+        max-width: none;
+        min-height: 100vh;
+        height: 100vh;
+      }
     }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
