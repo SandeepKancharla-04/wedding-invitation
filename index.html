@@ -166,6 +166,7 @@
       pointer-events: none;
     }
 
+
     .envelope-wrap {
       width: min(100%, 26rem);
       display: flex;
@@ -177,8 +178,8 @@
     }
 
     /*
-      Buttery ~1.65s: flap → pocket slip (opaque kraft) → kraft gone → same slip FLIP-grows.
-      Kraft never slides apart. Grow is transform-only (no width/height tween).
+      Buttery ~1.6s: flap → pocket slip (opaque kraft) → soft kraft clear → hero FLIP-grows.
+      Kraft never slides apart. Grow is transform-only on the final hero element (no settle snap).
     */
     @keyframes flap-open {
       from {
@@ -238,33 +239,42 @@
       animation: front-clip-reveal 0.5s 0.15s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
     }
 
-    /* Opacity only — do NOT replace front-clip-reveal (that caused a hard cut) */
+    /*
+      Soft kraft fade during grow. Growing hero is position:fixed above the gate,
+      so kraft never tints the card (no ghost).
+    */
     .envelope-gate.is-growing .envelope__back,
     .envelope-gate.is-growing .envelope__hinge,
     .envelope-gate.is-growing .envelope__liner,
-    .envelope-gate.is-growing .envelope__flap {
-      opacity: 0 !important;
-      transition: opacity 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
-      pointer-events: none;
-    }
-
+    .envelope-gate.is-growing .envelope__flap,
     .envelope-gate.is-growing .envelope__front {
-      /* Front already clip-revealed; fade any remnant without resetting clip */
       opacity: 0 !important;
-      transition: opacity 0.25s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+      visibility: hidden !important;
+      transition: none !important;
       pointer-events: none;
     }
 
-    .hero__card.is-flip-growing {
+    /*
+      Hero FLIP-grows with UNIFORM scale (no anisotropic stretch).
+      Same element through settle — no end content swap.
+    */
+    .site.is-revealed .hero__card.is-settled.is-flip-growing {
+      position: fixed !important;
+      right: auto !important;
+      bottom: auto !important;
+      margin: 0 !important;
+      z-index: 9600;
       opacity: 1 !important;
       visibility: visible !important;
-      z-index: 9600;
-      will-change: transform;
       pointer-events: none;
+      box-sizing: border-box;
+      will-change: transform;
     }
 
-    .site.is-revealed .hero__card.is-flip-growing {
-      transition: transform 1s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
+    .hero-flip-spacer {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
     }
 
     .envelope-gate.is-opening .floral-corner,
@@ -528,51 +538,17 @@
       border: 1px solid var(--line);
     }
 
+    /*
+      Keep lower slip chrome hidden during pocket rise — those oversized
+      buttons/seal caused a one-frame snap when the scaled hero took over.
+      Hero reveals place/CTAs/seal as it grows.
+    */
     .envelope.is-opening .invite-card:not(.is-flip-growing) .invite-card__place,
     .envelope.is-opening .invite-card:not(.is-flip-growing) .invite-card__ctas,
     .envelope.is-opening .invite-card:not(.is-flip-growing) .invite-card__seal {
-      opacity: 1;
+      opacity: 0;
     }
 
-    /* Same slip FLIP-grows to hero box (transform only) */
-    .invite-card.is-flip-growing {
-      position: fixed !important;
-      right: auto;
-      bottom: auto;
-      z-index: 9600;
-      margin: 0;
-      visibility: visible !important;
-      opacity: 1 !important;
-      animation: none !important;
-      border-radius: 42% 42% 0.55rem 0.55rem / 18% 18% 0.55rem 0.55rem;
-      border: 1px solid var(--line);
-      box-sizing: border-box;
-      overflow: hidden;
-      will-change: transform;
-      transform-origin: top center;
-    }
-
-    .invite-card.is-flip-growing .invite-card__names {
-      font-size: clamp(2.6rem, 11vw, 4.2rem);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: baseline;
-      gap: 0.15em 0.35em;
-      line-height: 0.95;
-    }
-
-    .invite-card.is-flip-growing .invite-card__place,
-    .invite-card.is-flip-growing .invite-card__ctas {
-      opacity: 1;
-    }
-
-    .invite-card.is-flip-growing .invite-card__seal {
-      opacity: 1;
-      width: clamp(4.5rem, 14vw, 5.5rem);
-      height: clamp(4.5rem, 14vw, 5.5rem);
-      font-size: 0.65rem;
-    }
 
     .invite-card__seal {
       display: grid;
@@ -606,6 +582,23 @@
       font-size: clamp(1.45rem, 5.5vw, 1.95rem);
       color: var(--gold);
       line-height: 1.05;
+    }
+
+    /* Match hero stacked names during open — softer handoff crossfade */
+    .envelope.is-opening .invite-card__names {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: clamp(1.55rem, 6vw, 2.1rem);
+      line-height: 0.95;
+    }
+
+    .envelope.is-opening .invite-card__names .hero__amp {
+      display: block;
+      font-size: 0.55em;
+      line-height: 0.7;
+      margin: 0.08em 0;
+      color: var(--blush-deep);
     }
 
     .invite-card__meta {
@@ -761,7 +754,8 @@
       transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    .site.is-revealed .site-header {
+    /* Header appears after open settles — avoids mid-grow chrome distraction */
+    body:not(.is-opening-invite) .site.is-revealed .site-header {
       opacity: 1;
       pointer-events: auto;
     }
@@ -1920,130 +1914,147 @@
         seal.tabIndex = -1;
 
         /*
-          ~1.65s: slip behind opaque kraft → kraft clears → same slip FLIP-grows → hero.
-          Grow animates transform only (final width/height set up front) — no size snap.
+          ~1.65s: flap → pocket slip → kraft clear → hero uniform-scale FLIP grow.
+          Hero is the only growing card (settle = no-op). Slip hides the same paint
+          as hero appears — no crossfade double-layer / kraft tint.
         */
-        /* Clip-reveal ends ~0.65s; handoff immediately after — no dead hold */
-        const handoffMs = reduceMotion ? 0 : 580;
-        const growMs = reduceMotion ? 0 : 1000;
+        const handoffMs = reduceMotion ? 0 : 560;
+        const growMs = reduceMotion ? 0 : 1050;
         const ease = "cubic-bezier(0.22, 0.61, 0.36, 1)";
         let done = false;
 
         site.classList.add("is-revealed");
 
+        let heroSpacer = null;
+
+        function clearInvite() {
+          if (!inviteCard) return;
+          inviteCard.style.opacity = "0";
+          inviteCard.style.visibility = "hidden";
+          inviteCard.classList.remove("is-flip-growing", "is-settle-fade", "is-handoff-fade");
+          inviteCard.setAttribute("aria-hidden", "true");
+          inviteCard.style.transition = "";
+          inviteCard.style.left = "";
+          inviteCard.style.top = "";
+          inviteCard.style.width = "";
+          inviteCard.style.height = "";
+          inviteCard.style.padding = "";
+          inviteCard.style.transform = "";
+        }
+
+        function revealHeroInFlow() {
+          if (!heroCard) return;
+          heroCard.style.setProperty("transition", "none", "important");
+          heroCard.style.transform = "translate(0px, 0px) scale(1)";
+          void heroCard.offsetWidth;
+          heroCard.classList.remove("is-awaiting-settle", "is-settle-fade", "is-flip-growing");
+          heroCard.classList.add("is-settled", "is-visible");
+          heroCard.style.removeProperty("transition");
+          heroCard.style.removeProperty("left");
+          heroCard.style.removeProperty("top");
+          heroCard.style.removeProperty("width");
+          heroCard.style.removeProperty("height");
+          heroCard.style.removeProperty("opacity");
+          heroCard.style.transform = "";
+          heroCard.style.transformOrigin = "";
+          heroCard.style.willChange = "";
+          heroCard.style.visibility = "";
+        }
+
         function finishOpen() {
           if (done || gate.classList.contains("is-gone")) return;
           done = true;
-
-          if (inviteCard) {
-            inviteCard.style.setProperty("transition", "none", "important");
-            inviteCard.style.transform = "translate(0px, 0px) scale(1, 1)";
+          clearInvite();
+          revealHeroInFlow();
+          if (heroSpacer && heroSpacer.parentNode) {
+            heroSpacer.parentNode.removeChild(heroSpacer);
+            heroSpacer = null;
           }
-
-          if (heroCard) {
-            heroCard.classList.add("is-settled", "is-visible", "is-fade-in");
+          gate.classList.add("is-gone");
+          document.body.classList.remove("is-opening-invite");
+          if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur();
           }
-
-          /* Soft dissolve into page hero — avoids hard reflow pop */
-          window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-              if (heroCard) heroCard.classList.add("is-fade-in-run");
-              if (inviteCard) {
-                inviteCard.style.transition = "opacity 0.2s ease";
-                inviteCard.style.opacity = "0";
-              }
-            });
-            window.setTimeout(function () {
-              if (inviteCard) {
-                inviteCard.style.visibility = "hidden";
-                inviteCard.classList.remove("is-flip-growing");
-                inviteCard.setAttribute("aria-hidden", "true");
-                inviteCard.style.transition = "";
-              }
-              if (heroCard) {
-                heroCard.classList.remove("is-fade-in", "is-fade-in-run");
-              }
-              gate.classList.add("is-gone");
-              document.body.classList.remove("is-opening-invite");
-              if (document.activeElement && document.activeElement.blur) {
-                document.activeElement.blur();
-              }
-              landOnHero();
-            }, 220);
-          });
+          window.requestAnimationFrame(landOnHero);
         }
 
         function handoffGrow() {
-          if (done || !inviteCard) {
+          if (done || !heroCard || !inviteCard) {
             finishOpen();
             return;
           }
 
-          /* Freeze risen slip pose, then FLIP-grow THE SAME card (no element swap mid-motion) */
+          /* Measure risen slip BEFORE clearing its animation transform */
           const from = inviteCard.getBoundingClientRect();
           const frozenTf = window.getComputedStyle(inviteCard).transform;
           inviteCard.style.animation = "none";
           inviteCard.style.transform = frozenTf === "none" ? "none" : frozenTf;
 
-          let to = {
-            left: (window.innerWidth - Math.min(448, window.innerWidth - 32)) / 2,
-            top: Math.max(72, window.innerHeight * 0.38),
-            width: Math.min(448, window.innerWidth - 32),
-            height: Math.min(448, window.innerWidth - 32) * 1.35,
+          heroCard.classList.add("is-settled", "is-visible");
+          heroCard.style.setProperty("transition", "none", "important");
+          heroCard.style.transform = "none";
+          heroCard.style.visibility = "hidden";
+          const hr = heroCard.getBoundingClientRect();
+          const to = {
+            left: hr.left,
+            top: hr.top,
+            width: hr.width,
+            height: hr.height,
           };
-          if (heroCard) {
-            heroCard.classList.add("is-settled", "is-visible");
-            heroCard.style.visibility = "hidden";
-            const hr = heroCard.getBoundingClientRect();
-            if (hr.width > 1) to = { left: hr.left, top: hr.top, width: hr.width, height: hr.height };
-            heroCard.classList.remove("is-settled", "is-visible");
-            heroCard.style.visibility = "";
-          }
 
-          const padY = Math.min(44, Math.max(28, window.innerWidth * 0.05));
-          const padX = Math.min(36, Math.max(20, window.innerWidth * 0.04));
-          const sx = Math.max(0.15, from.width / Math.max(1, to.width));
-          const sy = Math.max(0.15, from.height / Math.max(1, to.height));
+          heroSpacer = document.createElement("div");
+          heroSpacer.className = "hero-flip-spacer paper paper--scallop";
+          heroSpacer.style.height = to.height + "px";
+          heroSpacer.style.width = "min(100%, 28rem)";
+          heroSpacer.style.marginInline = "auto";
+          heroCard.parentNode.insertBefore(heroSpacer, heroCard);
+
+          /*
+            Uniform scale, width-matched + top-aligned to the slip silhouette.
+            Avoids the vertical jump from cover+center, and keeps proportions true.
+          */
+          const s0 = from.width / Math.max(1, to.width);
           const dx = from.left - to.left;
           const dy = from.top - to.top;
 
-          document.body.appendChild(inviteCard);
-          inviteCard.classList.add("is-flip-growing");
-          inviteCard.style.setProperty("transition", "none", "important");
-          inviteCard.style.left = to.left + "px";
-          inviteCard.style.top = to.top + "px";
-          inviteCard.style.width = to.width + "px";
-          inviteCard.style.height = to.height + "px";
-          inviteCard.style.padding = padY + "px " + padX + "px";
-          inviteCard.style.transformOrigin = "top left";
-          inviteCard.style.transform =
+          heroCard.classList.add("is-flip-growing");
+          heroCard.style.visibility = "visible";
+          heroCard.style.left = to.left + "px";
+          heroCard.style.top = to.top + "px";
+          heroCard.style.width = to.width + "px";
+          heroCard.style.transformOrigin = "top left";
+          heroCard.style.transform =
             "translate(" +
             dx.toFixed(2) +
             "px," +
             dy.toFixed(2) +
             "px) scale(" +
-            sx.toFixed(4) +
-            "," +
-            sy.toFixed(4) +
+            s0.toFixed(4) +
             ")";
+          heroCard.style.opacity = "1";
+
+          /* Same paint: hide slip + kraft so only the opaque scaled hero remains */
+          inviteCard.style.opacity = "0";
+          inviteCard.style.visibility = "hidden";
+          inviteCard.setAttribute("aria-hidden", "true");
           gate.classList.add("is-growing");
-          void inviteCard.offsetWidth;
+          void heroCard.offsetWidth;
 
           window.requestAnimationFrame(function () {
             window.requestAnimationFrame(function () {
-              inviteCard.style.setProperty(
+              heroCard.style.setProperty(
                 "transition",
                 "transform " + growMs / 1000 + "s " + ease,
                 "important",
               );
-              inviteCard.style.transform = "translate(0px, 0px) scale(1, 1)";
+              heroCard.style.transform = "translate(0px, 0px) scale(1)";
             });
           });
 
           window.setTimeout(finishOpen, growMs + 40);
         }
 
-        if (reduceMotion || !inviteCard) {
+        if (reduceMotion || !heroCard) {
           finishOpen();
         } else {
           window.setTimeout(handoffGrow, handoffMs);
