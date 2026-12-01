@@ -240,8 +240,8 @@
     }
 
     /*
-      Soft kraft fade during grow. Growing hero is position:fixed above the gate,
-      so kraft never tints the card (no ghost).
+      Kraft soft-fades during grow while the card FLIP-interpolates above the gate
+      (z 9600 > 9000) — no teleport, no kraft tint through the card.
     */
     .envelope-gate.is-growing .envelope__back,
     .envelope-gate.is-growing .envelope__hinge,
@@ -249,16 +249,15 @@
     .envelope-gate.is-growing .envelope__flap,
     .envelope-gate.is-growing .envelope__front {
       opacity: 0 !important;
-      visibility: hidden !important;
-      transition: none !important;
+      transition: opacity 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) !important;
       pointer-events: none;
     }
 
     /*
-      Hero FLIP-grows with UNIFORM scale (no anisotropic stretch).
-      Same element through settle — no end content swap.
+      Hero FLIP-grows from the exact slip rect (sx + sy) → settled box.
+      Reparented to body during grow — do NOT require .site ancestor.
     */
-    .site.is-revealed .hero__card.is-settled.is-flip-growing {
+    .hero__card.is-settled.is-flip-growing {
       position: fixed !important;
       right: auto !important;
       bottom: auto !important;
@@ -269,6 +268,17 @@
       pointer-events: none;
       box-sizing: border-box;
       will-change: transform;
+      overflow: hidden;
+      background: var(--paper) !important;
+      background-color: var(--paper) !important;
+      /* Lost when reparented out of .section__inner — keep chrome centered */
+      text-align: center !important;
+    }
+
+    .hero__card.is-settled.is-flip-growing .seal-link {
+      display: grid;
+      margin-left: auto;
+      margin-right: auto;
     }
 
     .hero-flip-spacer {
@@ -536,6 +546,9 @@
       /* Match grow chrome early — no content pop at handoff */
       border-radius: 42% 42% 0.55rem 0.55rem / 18% 18% 0.55rem 0.55rem;
       border: 1px solid var(--line);
+      /* Taller slip ≈ hero aspect so FLIP sx≈sy (less mid-grow stretch) */
+      top: 42%;
+      height: 72%;
     }
 
     /*
@@ -977,6 +990,7 @@
     .hero__card {
       width: min(100%, 28rem);
       margin-inline: auto;
+      text-align: center;
     }
 
     .hero__invite {
@@ -1914,12 +1928,12 @@
         seal.tabIndex = -1;
 
         /*
-          ~1.65s: flap → pocket slip → kraft clear → hero uniform-scale FLIP grow.
-          Hero is the only growing card (settle = no-op). Slip hides the same paint
-          as hero appears — no crossfade double-layer / kraft tint.
+          ~1.65s: flap → pocket slip → hero classic-FLIPs from EXACT slip rect.
+          sx+sy so first grow frame == slip box (no teleport). Same hero through
+          settle (no end content cut). Kraft soft-fades while rect interpolates.
         */
         const handoffMs = reduceMotion ? 0 : 560;
-        const growMs = reduceMotion ? 0 : 1050;
+        const growMs = reduceMotion ? 0 : 1100;
         const ease = "cubic-bezier(0.22, 0.61, 0.36, 1)";
         let done = false;
 
@@ -1945,10 +1959,14 @@
         function revealHeroInFlow() {
           if (!heroCard) return;
           heroCard.style.setProperty("transition", "none", "important");
-          heroCard.style.transform = "translate(0px, 0px) scale(1)";
+          heroCard.style.transform = "translate(0px, 0px) scale(1, 1)";
           void heroCard.offsetWidth;
           heroCard.classList.remove("is-awaiting-settle", "is-settle-fade", "is-flip-growing");
           heroCard.classList.add("is-settled", "is-visible");
+          /* Return hero to its in-flow home (before spacer) */
+          if (heroSpacer && heroSpacer.parentNode) {
+            heroSpacer.parentNode.insertBefore(heroCard, heroSpacer);
+          }
           heroCard.style.removeProperty("transition");
           heroCard.style.removeProperty("left");
           heroCard.style.removeProperty("top");
@@ -1984,23 +2002,31 @@
             return;
           }
 
-          /* Measure risen slip BEFORE clearing its animation transform */
-          const from = inviteCard.getBoundingClientRect();
+          /* Exact risen slip rect — freeze pose, re-measure */
           const frozenTf = window.getComputedStyle(inviteCard).transform;
           inviteCard.style.animation = "none";
           inviteCard.style.transform = frozenTf === "none" ? "none" : frozenTf;
+          let from = inviteCard.getBoundingClientRect();
+          /* Clip to above kraft rim so FLIP start matches the VISIBLE slip */
+          const frontEl = envelope.querySelector(".envelope__front");
+          if (frontEl) {
+            const rimTop = frontEl.getBoundingClientRect().top;
+            if (from.top + from.height > rimTop + 2) {
+              from = {
+                left: from.left,
+                top: from.top,
+                width: from.width,
+                height: Math.max(48, rimTop - from.top),
+              };
+            }
+          }
 
           heroCard.classList.add("is-settled", "is-visible");
           heroCard.style.setProperty("transition", "none", "important");
           heroCard.style.transform = "none";
           heroCard.style.visibility = "hidden";
           const hr = heroCard.getBoundingClientRect();
-          const to = {
-            left: hr.left,
-            top: hr.top,
-            width: hr.width,
-            height: hr.height,
-          };
+          const to = { left: hr.left, top: hr.top, width: hr.width, height: hr.height };
 
           heroSpacer = document.createElement("div");
           heroSpacer.className = "hero-flip-spacer paper paper--scallop";
@@ -2010,13 +2036,19 @@
           heroCard.parentNode.insertBefore(heroSpacer, heroCard);
 
           /*
-            Uniform scale, width-matched + top-aligned to the slip silhouette.
-            Avoids the vertical jump from cover+center, and keeps proportions true.
+            Classic FLIP on the hero: layout at final box, inverse scale so the
+            first paint occupies EXACTLY the slip rect — then interpolate to identity.
           */
-          const s0 = from.width / Math.max(1, to.width);
+          const sx = from.width / Math.max(1, to.width);
+          const sy = from.height / Math.max(1, to.height);
           const dx = from.left - to.left;
           const dy = from.top - to.top;
 
+          /*
+            Reparent hero to body so fixed z-9600 is above the gate (not trapped
+            under translucent kraft — that caused ghosting).
+          */
+          document.body.appendChild(heroCard);
           heroCard.classList.add("is-flip-growing");
           heroCard.style.visibility = "visible";
           heroCard.style.left = to.left + "px";
@@ -2029,14 +2061,18 @@
             "px," +
             dy.toFixed(2) +
             "px) scale(" +
-            s0.toFixed(4) +
+            sx.toFixed(4) +
+            ", " +
+            sy.toFixed(4) +
             ")";
           heroCard.style.opacity = "1";
 
-          /* Same paint: hide slip + kraft so only the opaque scaled hero remains */
+          /* Hide slip same paint — hero already paints the exact slip rect */
           inviteCard.style.opacity = "0";
           inviteCard.style.visibility = "hidden";
           inviteCard.setAttribute("aria-hidden", "true");
+
+          /* Soft kraft fade behind the opaque card */
           gate.classList.add("is-growing");
           void heroCard.offsetWidth;
 
@@ -2047,7 +2083,7 @@
                 "transform " + growMs / 1000 + "s " + ease,
                 "important",
               );
-              heroCard.style.transform = "translate(0px, 0px) scale(1)";
+              heroCard.style.transform = "translate(0px, 0px) scale(1, 1)";
             });
           });
 
