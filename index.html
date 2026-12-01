@@ -152,20 +152,26 @@
       background-image: var(--texture);
       opacity: 1;
       visibility: visible;
-      transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s;
+      transition: opacity 0.35s ease;
+    }
+
+    /* From seal click onward the gate must never steal clicks from the site */
+    .envelope-gate.is-opening {
+      pointer-events: none !important;
     }
 
     .envelope-gate.is-blooming {
-      background: #fff;
+      opacity: 0;
+      background: transparent;
       background-image: none;
-      transition: background-color 0.55s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .envelope-gate.is-gone {
+      display: none !important;
       opacity: 0 !important;
       visibility: hidden !important;
       pointer-events: none !important;
-      transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+      z-index: -1 !important;
     }
 
     .envelope-wrap {
@@ -309,7 +315,7 @@
     }
 
     .envelope.is-opening .envelope__flap {
-      animation: flap-open 0.85s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+      animation: flap-open 0.4s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
     }
 
     /* Champagne wax seal — rides near flap tip */
@@ -604,12 +610,13 @@
 
     @media (max-width: 480px) {
       .float-floral--bottom {
-        width: 8.5rem;
-        bottom: -2.25rem;
+        width: 7rem;
+        bottom: -2.5rem;
         opacity: 0;
+        pointer-events: none !important;
       }
-      .site.is-revealed .float-floral--bottom { opacity: 0.55; }
-      .hero__ctas { position: relative; z-index: 3; }
+      .site.is-revealed .float-floral--bottom { opacity: 0.45; }
+      .hero__ctas { position: relative; z-index: 5; pointer-events: auto; }
     }
 
     /* ========== Hero ========== */
@@ -641,8 +648,7 @@
       letter-spacing: 0.34em;
       text-transform: uppercase;
       color: #6d6c5f;
-      opacity: 0;
-      transform: translateY(10px);
+      opacity: 1;
     }
 
     .hero__names {
@@ -654,8 +660,7 @@
       color: var(--ink);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      opacity: 0;
-      transform: translateY(12px);
+      opacity: 1;
     }
 
     .hero__amp {
@@ -672,8 +677,7 @@
     }
 
     .hero .divider {
-      opacity: 0;
-      transform: scaleX(0.6);
+      opacity: 1;
       background: var(--linen);
     }
     .hero .divider::after { background: var(--linen); }
@@ -685,8 +689,7 @@
       letter-spacing: 0.22em;
       text-transform: uppercase;
       color: var(--ink-soft);
-      opacity: 0;
-      transform: translateY(10px);
+      opacity: 1;
     }
 
     .hero__place {
@@ -695,8 +698,7 @@
       font-size: 0.68rem;
       letter-spacing: 0.28em;
       text-transform: uppercase;
-      opacity: 0;
-      transform: translateY(10px);
+      opacity: 1;
     }
 
     .hero__ctas {
@@ -705,26 +707,18 @@
       justify-content: center;
       gap: 0.65rem;
       margin-top: 1.75rem;
-      opacity: 0;
-      transform: translateY(10px);
+      opacity: 1;
+      position: relative;
+      z-index: 5;
+      pointer-events: auto;
     }
 
-    .site.is-revealed .hero__invite,
-    .site.is-revealed .hero__names,
-    .site.is-revealed .hero .divider,
-    .site.is-revealed .hero__date,
-    .site.is-revealed .hero__place,
-    .site.is-revealed .hero__ctas {
-      opacity: 1;
-      transform: none;
-      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    .hero__ctas .btn {
+      position: relative;
+      z-index: 6;
+      pointer-events: auto;
+      cursor: pointer;
     }
-    .site.is-revealed .hero__invite { transition-delay: 0.15s; }
-    .site.is-revealed .hero__names { transition-delay: 0.32s; }
-    .site.is-revealed .hero .divider { transition-delay: 0.48s; transform: scaleX(1); }
-    .site.is-revealed .hero__date { transition-delay: 0.58s; }
-    .site.is-revealed .hero__place { transition-delay: 0.7s; }
-    .site.is-revealed .hero__ctas { transition-delay: 0.85s; }
 
     .btn {
       display: inline-flex;
@@ -1146,7 +1140,10 @@
           var(--texture),
           radial-gradient(55% 48% at 50% 48%, #ddd6cb 0%, #ebe5dc 72%);
       }
-      .envelope-gate.is-blooming { background: #fff; }
+      .envelope-gate.is-blooming {
+        opacity: 0;
+        background: transparent;
+      }
     }
 
     @media (max-width: 719px) {
@@ -1489,12 +1486,21 @@
       }
 
       function finishOpen() {
-        /* Clear boot-time inline opacity/visibility so .is-gone can hide the gate */
+        if (gate.classList.contains("is-gone") && gate.style.display === "none") {
+          return;
+        }
         gate.style.removeProperty("opacity");
         gate.style.removeProperty("visibility");
         gate.classList.add("is-gone");
+        gate.setAttribute("aria-hidden", "true");
+        /* Hard-remove from hit-testing — opacity/visibility alone fails on some browsers */
+        gate.style.display = "none";
+        gate.style.pointerEvents = "none";
         site.classList.add("is-revealed");
+        site.style.pointerEvents = "auto";
+        site.style.opacity = "1";
         document.body.classList.remove("is-opening-invite", "is-locked");
+        document.body.style.overflow = "";
         if (document.activeElement && document.activeElement.blur) {
           document.activeElement.blur();
         }
@@ -1515,11 +1521,15 @@
         }
 
         gate.classList.add("is-opening");
-        document.body.classList.add("is-opening-invite");
-        /* Allow stylesheet hide rules; reveal site early under the gate */
+        /* Stop stealing clicks immediately (before fade finishes) */
+        gate.style.pointerEvents = "none";
         gate.style.removeProperty("opacity");
         gate.style.removeProperty("visibility");
         site.classList.add("is-revealed");
+        site.style.pointerEvents = "auto";
+        site.style.opacity = "1";
+        document.body.classList.remove("is-locked");
+        document.body.style.overflow = "";
         landOnHero();
 
         window.requestAnimationFrame(function () {
@@ -1534,23 +1544,18 @@
           return;
         }
 
-        /* Flap ~0.85s, then white bloom, then dismiss gate over revealed site */
+        /* Fast open: short flap, soft fade, dismiss (~0.7s total) */
         window.setTimeout(function () {
           gate.classList.add("is-blooming");
-        }, 780);
+        }, 280);
+
+        window.setTimeout(finishOpen, 700);
 
         window.setTimeout(function () {
-          document.body.classList.remove("is-locked");
-        }, 1180);
-
-        window.setTimeout(finishOpen, 1650);
-
-        /* Failsafe: never leave a stuck white bloom */
-        window.setTimeout(function () {
-          if (!gate.classList.contains("is-gone")) {
+          if (gate.style.display !== "none") {
             finishOpen();
           }
-        }, 2800);
+        }, 1400);
       }
 
       seal.addEventListener("click", openEnvelope);
@@ -1574,15 +1579,7 @@
         }
       })();
 
-      window.addEventListener(
-        "hashchange",
-        function () {
-          if (document.body.classList.contains("is-opening-invite")) {
-            landOnHero();
-          }
-        },
-        true,
-      );
+      /* Do not intercept hash jumps after open — buttons must navigate freely */
 
       /* Countdown */
       const target = new Date(cfg.weddingDateISO).getTime();
