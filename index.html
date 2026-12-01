@@ -186,7 +186,8 @@
         transform: rotateX(0deg);
       }
       to {
-        transform: rotateX(-152deg);
+        /* Past flat so the underside reads as an open hinge */
+        transform: rotateX(-158deg);
       }
     }
 
@@ -393,8 +394,9 @@
 
 
     /*
-      Isolated 3D hinge. Closed: above kraft (z5). Opening: drop BEHIND the rising
-      card (z2) so the slip is in front of the open flap while still under kraft front.
+      Isolated 3D hinge. Closed + while swinging: above kraft (z5) so the open
+      is visible. After swing (is-flap-back): drop behind the rising card (z2).
+      Kraft front (z4) still clips the pocket.
     */
     .envelope__hinge {
       position: absolute;
@@ -407,11 +409,15 @@
     }
 
     .envelope.is-opening .envelope__hinge {
-      z-index: 2;
+      z-index: 5; /* stay above kraft while the flap swings open */
     }
 
-    .envelope.is-opening .envelope__pocket {
-      z-index: 3; /* above open flap, below kraft front */
+    .envelope.is-opening.is-flap-back .envelope__hinge {
+      z-index: 2; /* tuck behind rising card once open */
+    }
+
+    .envelope.is-opening.is-flap-back .envelope__pocket {
+      z-index: 3; /* card above open flap, below kraft front */
     }
 
     .envelope__flap {
@@ -422,14 +428,16 @@
       height: 58%;
       transform-origin: top center;
       transform: rotateX(0deg);
-      background: linear-gradient(180deg, #d8bc8f 0%, var(--kraft) 100%);
+      background: linear-gradient(180deg, #d8bc8f 0%, var(--kraft) 55%, #c4a06a 100%);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
-      backface-visibility: hidden;
+      /* Visible backface = underside of open flap */
+      backface-visibility: visible;
       transform-style: preserve-3d;
+      box-shadow: 0 6px 14px rgba(74, 58, 36, 0.18);
     }
 
     .envelope.is-opening .envelope__flap {
-      animation: flap-open 0.35s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+      animation: flap-open 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
       pointer-events: none;
     }
 
@@ -540,7 +548,8 @@
     .envelope.is-opening .invite-card:not(.is-flip-growing) {
       visibility: visible;
       opacity: 1;
-      animation: slip-out 0.55s 0.05s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+      /* Rise after flap has swung open and tucked behind (is-flap-back ~280ms) */
+      animation: slip-out 0.55s 0.28s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
       /* Match grow chrome early — no content pop at handoff */
       border-radius: 42% 42% 0.55rem 0.55rem / 18% 18% 0.55rem 0.55rem;
       border: 1px solid var(--line);
@@ -1764,15 +1773,19 @@
         });
         /* Do NOT unclip the pocket mid-slip — card must stay inside kraft until grow */
 
+        /* Tuck hinge behind once the flap is mostly open — before the slip peaks */
+        window.setTimeout(function () {
+          if (!gate.classList.contains("is-gone")) envelope.classList.add("is-flap-back");
+        }, reduceMotion ? 0 : 280);
+
         seal.setAttribute("aria-hidden", "true");
         seal.tabIndex = -1;
 
         /*
-          ~1.65s: flap → pocket slip → hero classic-FLIPs from EXACT slip rect.
-          sx+sy so first grow frame == slip box (no teleport). Same hero through
-          settle (no end content cut). Kraft soft-fades while rect interpolates.
+          ~1.7s: visible flap hinge → pocket slip → hero FLIP from exact slip rect.
+          Flap stays above kraft while swinging, then drops behind the card.
         */
-        const handoffMs = reduceMotion ? 0 : 560;
+        const handoffMs = reduceMotion ? 0 : 620;
         const growMs = reduceMotion ? 0 : 1100;
         const ease = "cubic-bezier(0.22, 0.61, 0.36, 1)";
         let done = false;
