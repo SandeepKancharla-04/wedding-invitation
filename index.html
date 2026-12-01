@@ -162,9 +162,9 @@
     }
 
     .envelope-gate.is-gone {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
       transition: opacity 0.45s ease, visibility 0s linear 0.45s;
     }
 
@@ -1489,7 +1489,11 @@
       }
 
       function finishOpen() {
+        /* Clear boot-time inline opacity/visibility so .is-gone can hide the gate */
+        gate.style.removeProperty("opacity");
+        gate.style.removeProperty("visibility");
         gate.classList.add("is-gone");
+        site.classList.add("is-revealed");
         document.body.classList.remove("is-opening-invite", "is-locked");
         if (document.activeElement && document.activeElement.blur) {
           document.activeElement.blur();
@@ -1512,6 +1516,10 @@
 
         gate.classList.add("is-opening");
         document.body.classList.add("is-opening-invite");
+        /* Allow stylesheet hide rules; reveal site early under the gate */
+        gate.style.removeProperty("opacity");
+        gate.style.removeProperty("visibility");
+        site.classList.add("is-revealed");
         landOnHero();
 
         window.requestAnimationFrame(function () {
@@ -1522,18 +1530,16 @@
         seal.tabIndex = -1;
 
         if (reduceMotion) {
-          site.classList.add("is-revealed");
           finishOpen();
           return;
         }
 
-        /* Flap ~0.85s, then white bloom, then reveal linen invite */
+        /* Flap ~0.85s, then white bloom, then dismiss gate over revealed site */
         window.setTimeout(function () {
           gate.classList.add("is-blooming");
         }, 780);
 
         window.setTimeout(function () {
-          site.classList.add("is-revealed");
           document.body.classList.remove("is-locked");
         }, 1180);
 
@@ -1542,8 +1548,6 @@
         /* Failsafe: never leave a stuck white bloom */
         window.setTimeout(function () {
           if (!gate.classList.contains("is-gone")) {
-            site.classList.add("is-revealed");
-            document.body.classList.remove("is-locked", "is-opening-invite");
             finishOpen();
           }
         }, 2800);
@@ -1557,7 +1561,8 @@
         }
       });
 
-      /* If envelope box collapsed (svh/min bug), force a visible card size */
+      /* If envelope box collapsed (svh/min bug), force a visible card size.
+         Do NOT set inline opacity/visibility on #envelopeGate — that blocks .is-gone. */
       (function ensureEnvelopeVisible() {
         const el = document.getElementById("envelope");
         if (!el) return;
@@ -1566,11 +1571,7 @@
           el.style.width = "min(92vw, 26rem)";
           el.style.minHeight = "32rem";
           el.style.height = "85vh";
-          el.style.opacity = "1";
-          el.style.visibility = "visible";
         }
-        gate.style.opacity = "1";
-        gate.style.visibility = "visible";
       })();
 
       window.addEventListener(
