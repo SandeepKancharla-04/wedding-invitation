@@ -392,7 +392,10 @@
     }
 
 
-    /* Isolated 3D hinge — keeps flap rotateX without breaking pocket z-index */
+    /*
+      Isolated 3D hinge. Closed: above kraft (z5). Opening: drop BEHIND the rising
+      card (z2) so the slip is in front of the open flap while still under kraft front.
+    */
     .envelope__hinge {
       position: absolute;
       inset: 0;
@@ -401,6 +404,14 @@
       perspective: 1600px;
       perspective-origin: 50% 0%;
       transform-style: preserve-3d;
+    }
+
+    .envelope.is-opening .envelope__hinge {
+      z-index: 2;
+    }
+
+    .envelope.is-opening .envelope__pocket {
+      z-index: 3; /* above open flap, below kraft front */
     }
 
     .envelope__flap {
@@ -413,7 +424,7 @@
       transform: rotateX(0deg);
       background: linear-gradient(180deg, #d8bc8f 0%, var(--kraft) 100%);
       clip-path: polygon(0 0, 100% 0, 50% 100%);
-      backface-visibility: visible;
+      backface-visibility: hidden;
       transform-style: preserve-3d;
     }
 
