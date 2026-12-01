@@ -213,19 +213,6 @@
       background: linear-gradient(160deg, #d2b589 0%, var(--kraft) 45%, #b99563 100%);
     }
 
-    /*
-      Clip front kraft away from the TOP — pocket rim effectively lowers,
-      revealing the rising slip. Panel stays attached (no torn strip).
-    */
-    @keyframes front-clip-reveal {
-      from {
-        clip-path: inset(0 0 0 0);
-      }
-      to {
-        clip-path: inset(100% 0 0 0);
-      }
-    }
-
     @keyframes kraft-out {
       from {
         opacity: 1;
@@ -235,9 +222,7 @@
       }
     }
 
-    .envelope.is-opening .envelope__front {
-      animation: front-clip-reveal 0.5s 0.15s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-    }
+    /* Kraft front stays fully opaque during slip — clips the card inside the pocket */
 
     /*
       Kraft soft-fades during grow while the card FLIP-interpolates above the gate
@@ -370,24 +355,24 @@
     }
 
     /*
-      Pocket well: overflow clips the slip so it cannot peek below the envelope.
-      Extends above the rim so the card can rise out the TOP opening.
-      Opaque kraft FRONT (z:4) covers the well below the rim.
+      Pocket well: overflow ALWAYS clips during slip — card cannot sit on/outside kraft.
+      Extends above the rim so the slip can rise out the TOP opening only.
+      Opaque kraft FRONT (z:4) covers everything below the rim (true pocket).
     */
     .envelope__pocket {
       position: absolute;
-      left: 8%;
-      right: 8%;
+      left: 10%;
+      right: 10%;
       /* Extends above envelope so slip can rise out the TOP opening */
-      top: -70%;
-      bottom: 8%;
+      top: -75%;
+      bottom: 10%;
       z-index: 2;
       overflow: hidden;
       pointer-events: none;
     }
 
-    /* After tuck is clear of the bottom, allow the full slip above the rim */
-    .envelope.is-opening.is-revealing .envelope__pocket {
+    /* Never unclip mid-slip — only release once kraft is clearing for grow */
+    .envelope-gate.is-growing .envelope__pocket {
       overflow: visible;
     }
 
@@ -395,13 +380,15 @@
       position: absolute;
       left: 0;
       right: 0;
-      top: 22%;
+      top: 24%;
       bottom: 0;
       z-index: 4;
       background: linear-gradient(160deg, #d2b589 0%, var(--kraft) 42%, #b99563 100%);
       border-radius: 0 0 0.15rem 0.15rem;
       pointer-events: none;
       box-shadow: inset 0 12px 16px -12px rgba(74, 58, 36, 0.35);
+      /* Solid — no clip-path reveal that would unmask the card through kraft */
+      clip-path: none;
     }
 
 
@@ -546,9 +533,10 @@
       /* Match grow chrome early — no content pop at handoff */
       border-radius: 42% 42% 0.55rem 0.55rem / 18% 18% 0.55rem 0.55rem;
       border: 1px solid var(--line);
-      /* Taller slip ≈ hero aspect so FLIP sx≈sy (less mid-grow stretch) */
-      top: 42%;
-      height: 72%;
+      /* Stay pocket-width; rise behind kraft front then out the top rim */
+      top: 48%;
+      height: 62%;
+      z-index: 2;
     }
 
     /*
@@ -1763,10 +1751,7 @@
         window.requestAnimationFrame(() => {
           envelope.classList.add("is-opening");
         });
-        /* Pocket may show full slip once it's risen past the bottom edge */
-        window.setTimeout(function () {
-          if (!gate.classList.contains("is-gone")) envelope.classList.add("is-revealing");
-        }, reduceMotion ? 0 : 280);
+        /* Do NOT unclip the pocket mid-slip — card must stay inside kraft until grow */
 
         seal.setAttribute("aria-hidden", "true");
         seal.tabIndex = -1;
