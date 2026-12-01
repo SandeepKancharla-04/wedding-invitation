@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#F0EBE4" />
+  <meta name="theme-color" content="#E8E2D8" />
   <meta name="color-scheme" content="light only" />
   <meta
     name="description"
@@ -11,9 +11,35 @@
   />
   <title>Sandeep & Anjali — March 20, 2027</title>
   <style>
+    /* Critical first paint — never rely on svh alone; absolute kids collapse height */
     html, body {
-      background: #f0ebe4 !important;
-      background-color: #f0ebe4 !important;
+      background: #e8e2d8 !important;
+      background-color: #e8e2d8 !important;
+    }
+    .envelope-gate {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9000 !important;
+      display: grid !important;
+      place-items: center !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      background: #e8e2d8 !important;
+    }
+    .envelope {
+      position: relative !important;
+      display: block !important;
+      width: 92vw !important;
+      max-width: 26rem !important;
+      min-height: 32rem !important;
+      height: 85vh !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      background: #d8d1c6 !important;
+    }
+    .wax-seal {
+      opacity: 1 !important;
+      visibility: visible !important;
     }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,8 +58,8 @@
       --linen: #f0ebe4;
       --linen-deep: #e8e2d8;
       --paper: #f4f0e9;
-      --envelope: #ded9d0;
-      --envelope-deep: #d2cdc3;
+      --envelope: #d5cfc4;
+      --envelope-deep: #c4bdb1;
       --flap-emboss: #cfcbbf;
       --ink: #343529;
       --ink-soft: #5f5e4d;
@@ -68,6 +94,8 @@
     body {
       margin: 0;
       min-width: 320px;
+      min-height: 100vh;
+      min-height: 100dvh;
       min-height: 100svh;
       font-family: var(--font-body);
       font-weight: 300;
@@ -112,8 +140,10 @@
       z-index: 9000;
       display: grid;
       place-items: center;
-      background: var(--envelope);
+      background: #e8e2d8;
       background-image: var(--texture);
+      opacity: 1;
+      visibility: visible;
       transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s;
     }
 
@@ -133,23 +163,41 @@
     .envelope-wrap {
       width: 100%;
       height: 100%;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 0;
+      padding: 1rem;
       position: relative;
+      box-sizing: border-box;
     }
 
+    /*
+      Envelope sizing MUST NOT depend only on svh inside min().
+      All children are position:absolute — if height computes to auto/0,
+      the gate looks like a blank cream page (.site starts at opacity 0).
+    */
     .envelope {
       position: relative;
-      width: min(100vw, 26rem);
-      height: min(100svh, 56rem);
-      background:
+      display: block;
+      width: 92vw;
+      max-width: 26rem;
+      min-width: 16rem;
+      min-height: 32rem;
+      height: 85vh; /* fallback for browsers without svh */
+      height: 85dvh;
+      height: 85svh;
+      max-height: 56rem;
+      aspect-ratio: 5 / 8;
+      background-color: var(--envelope);
+      background-image:
         var(--texture),
-        linear-gradient(165deg, #e6e1d8 0%, var(--envelope) 45%, var(--envelope-deep) 100%);
+        linear-gradient(165deg, #e4ddd2 0%, var(--envelope) 45%, var(--envelope-deep) 100%);
       overflow: hidden;
-      box-shadow: none;
+      box-shadow: 0 22px 56px rgba(52, 53, 41, 0.18);
+      opacity: 1;
+      visibility: visible;
     }
 
     .envelope__back {
@@ -337,29 +385,32 @@
       bottom: max(1.35rem, env(safe-area-inset-bottom, 0px));
       margin: 0;
       text-align: center;
-      font-size: 0.64rem;
+      font-size: 0.68rem;
       letter-spacing: 0.34em;
       text-transform: uppercase;
-      color: #5f5a52;
-      font-weight: 400;
-      opacity: 0;
-      animation: hint-pulse 3.2s ease-in-out 0.8s infinite;
+      color: #4a463f;
+      font-weight: 500;
+      opacity: 0.9;
+      animation: hint-pulse 3.2s ease-in-out 1.2s infinite;
       z-index: 9;
       pointer-events: none;
     }
 
     @keyframes hint-pulse {
-      0%, 100% { opacity: 0.35; }
-      50% { opacity: 0.95; }
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
     }
 
     /* ========== Site ========== */
     .site {
       position: relative;
       z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
       min-height: 100svh;
       background: var(--linen);
       background-image: var(--texture);
+      /* Hidden only while gate covers it — gate must always paint first */
       opacity: 0;
       pointer-events: none;
     }
@@ -555,6 +606,8 @@
 
     /* ========== Hero ========== */
     .hero {
+      min-height: 100vh;
+      min-height: 100dvh;
       min-height: 100svh;
       display: grid;
       place-items: center;
@@ -1069,28 +1122,42 @@
 
     @media (min-width: 720px) {
       .envelope {
-        width: min(28rem, 42vw);
-        height: min(48rem, 92svh);
+        width: 28rem;
+        max-width: 42vw;
+        min-height: 36rem;
+        height: 88vh;
+        height: 88dvh;
+        height: 88svh;
+        max-height: 48rem;
         border-radius: 0.12rem;
         box-shadow: var(--shadow);
       }
       .envelope-gate {
-        background:
+        background: #ebe5dc;
+        background-image:
           var(--texture),
-          radial-gradient(55% 48% at 50% 48%, #e2ddd4 0%, var(--linen) 72%);
+          radial-gradient(55% 48% at 50% 48%, #ddd6cb 0%, #ebe5dc 72%);
       }
       .envelope-gate.is-blooming { background: #fff; }
     }
 
     @media (max-width: 719px) {
+      .envelope-wrap { padding: 0; min-height: 100vh; }
       .envelope-gate {
-        background: var(--envelope);
+        background: #d5cfc4;
         background-image: var(--texture);
       }
       .envelope {
         width: 100vw;
+        max-width: none;
+        min-height: 100vh;
+        height: 100vh;
+        height: 100dvh;
         height: 100svh;
         max-height: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
       }
       .open-hint {
         bottom: max(1.75rem, env(safe-area-inset-bottom, 0px));
@@ -1481,6 +1548,22 @@
           openEnvelope(e);
         }
       });
+
+      /* If envelope box collapsed (svh/min bug), force a visible card size */
+      (function ensureEnvelopeVisible() {
+        const el = document.getElementById("envelope");
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (r.height < 120 || r.width < 120) {
+          el.style.width = "min(92vw, 26rem)";
+          el.style.minHeight = "32rem";
+          el.style.height = "85vh";
+          el.style.opacity = "1";
+          el.style.visibility = "visible";
+        }
+        gate.style.opacity = "1";
+        gate.style.visibility = "visible";
+      })();
 
       window.addEventListener(
         "hashchange",
