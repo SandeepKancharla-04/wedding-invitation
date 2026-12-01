@@ -1294,47 +1294,6 @@
       text-underline-offset: 0.22em;
     }
 
-    .dress,
-    .travel {
-      background: linear-gradient(180deg, rgba(231, 196, 188, 0.18), rgba(174, 182, 208, 0.16));
-    }
-
-    .travel {
-      background: var(--cream);
-    }
-
-    .stack {
-      display: grid;
-      gap: 0.9rem;
-    }
-
-    @media (min-width: 720px) {
-      .stack--2 {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .soft-panel {
-      text-align: left;
-      border: 1px solid var(--line);
-      background: rgba(248, 245, 240, 0.94);
-      padding: 1.15rem 1.2rem;
-    }
-
-    .soft-panel h3 {
-      margin: 0 0 0.4rem;
-      font-family: var(--font-display);
-      font-size: 1.25rem;
-      color: var(--gold);
-      font-weight: 500;
-    }
-
-    .soft-panel p {
-      margin: 0;
-      color: var(--ink-soft);
-      font-size: 0.95rem;
-    }
-
     .rsvp {
       background: linear-gradient(180deg, #f4ebe3, #ebe4ef);
     }
@@ -1385,51 +1344,6 @@
     .form-status {
       color: var(--gold);
       min-height: 1.3em;
-    }
-
-    .faq {
-      background: var(--cream);
-    }
-
-    .faq details {
-      text-align: left;
-      border: 1px solid var(--line);
-      background: var(--ivory);
-      padding: 0.95rem 1.05rem;
-    }
-
-    .faq details + details {
-      margin-top: 0.65rem;
-    }
-
-    .faq summary {
-      cursor: pointer;
-      font-family: var(--font-display);
-      font-size: 1.15rem;
-      color: var(--gold);
-      font-weight: 500;
-      list-style: none;
-    }
-
-    .faq summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .faq summary::after {
-      content: "+";
-      float: right;
-      color: var(--kraft);
-      font-family: var(--font-body);
-    }
-
-    .faq details[open] summary::after {
-      content: "–";
-    }
-
-    .faq p {
-      margin: 0.7rem 0 0;
-      color: var(--ink-soft);
-      font-size: 0.95rem;
     }
 
     .site-footer {
@@ -1542,19 +1456,6 @@
         { time: "5:00 PM", title: "Cocktail hour", copy: "PLACEHOLDER: Cocktails and portraits — confirm details." },
         { time: "6:30 PM", title: "Reception", copy: "PLACEHOLDER: Dinner, toasts, and dancing — confirm details." },
       ],
-      dressCode: {
-        title: "Garden formal",
-        copy: "PLACEHOLDER: Soft florals, breezy fabrics, and celebration-ready attire. More guidance coming soon.",
-      },
-      travel: [
-        { title: "Getting here", copy: "PLACEHOLDER: Nearest airports, driving notes, and parking details." },
-        { title: "Where to stay", copy: "PLACEHOLDER: Hotel block or recommended inns near Malvern, PA." },
-      ],
-      faq: [
-        { q: "Can I bring a plus-one?", a: "PLACEHOLDER: Please check your invitation. Reach out if you have questions." },
-        { q: "Are children welcome?", a: "PLACEHOLDER: Share your preference for little guests here." },
-        { q: "Is there a registry?", a: "PLACEHOLDER: Your presence is the gift. Registry links can be added later." },
-      ],
     };
   </script>
 
@@ -1631,10 +1532,7 @@
           <a href="#story">Our story</a>
           <a href="#schedule">Schedule</a>
           <a href="#venue">Venue</a>
-          <a href="#dress">Dress</a>
-          <a href="#travel">Travel</a>
           <a href="#rsvp">RSVP</a>
-          <a href="#faq">FAQ</a>
         </nav>
       </div>
     </header>
@@ -1691,7 +1589,7 @@
               <div class="paper" id="storyCopy"></div>
               <div class="octagon">
                 <strong>Click for details</strong>
-                <span>Venue, schedule &amp; travel below</span>
+                <span>Venue, schedule &amp; RSVP below</span>
               </div>
             </div>
           </div>
@@ -1719,26 +1617,6 @@
             <p class="venue__address" id="venueAddress">831 Providence Rd<br />Malvern, PA 19355</p>
             <a class="venue__map" id="venueMap" href="#" target="_blank" rel="noreferrer">Open in Google Maps</a>
           </div>
-        </div>
-      </section>
-
-      <section class="section dress" id="dress">
-        <div class="section__inner reveal">
-          <p class="eyebrow">Attire</p>
-          <h2 class="caps">Dress code</h2>
-          <hr class="divider" />
-          <span class="placeholder-note">Placeholder</span>
-          <div class="soft-panel" id="dressPanel"></div>
-        </div>
-      </section>
-
-      <section class="section travel" id="travel">
-        <div class="section__inner section__inner--wide reveal">
-          <p class="eyebrow">Plan your trip</p>
-          <h2>travel &amp; stay</h2>
-          <p class="lead">Helpful notes for getting to Malvern and resting nearby.</p>
-          <span class="placeholder-note">Placeholder</span>
-          <div class="stack stack--2" id="travelStack"></div>
         </div>
       </section>
 
@@ -1782,15 +1660,6 @@
         </div>
       </section>
 
-      <section class="section faq" id="faq">
-        <div class="section__inner reveal">
-          <p class="eyebrow">Good to know</p>
-          <h2>a few notes</h2>
-          <hr class="divider" />
-          <span class="placeholder-note">Placeholder answers</span>
-          <div id="faqList"></div>
-        </div>
-      </section>
     </main>
 
     <footer class="site-footer">
@@ -1853,31 +1722,6 @@
             '</h3><p class="timeline__copy">' +
             escapeHtml(item.copy) +
             "</p></li>",
-        )
-        .join("");
-
-      document.getElementById("dressPanel").innerHTML =
-        "<h3>" + escapeHtml(cfg.dressCode.title) + "</h3><p>" + escapeHtml(cfg.dressCode.copy) + "</p>";
-
-      document.getElementById("travelStack").innerHTML = cfg.travel
-        .map(
-          (item) =>
-            '<article class="soft-panel"><h3>' +
-            escapeHtml(item.title) +
-            "</h3><p>" +
-            escapeHtml(item.copy) +
-            "</p></article>",
-        )
-        .join("");
-
-      document.getElementById("faqList").innerHTML = cfg.faq
-        .map(
-          (item) =>
-            "<details><summary>" +
-            escapeHtml(item.q) +
-            "</summary><p>" +
-            escapeHtml(item.a) +
-            "</p></details>",
         )
         .join("");
 
